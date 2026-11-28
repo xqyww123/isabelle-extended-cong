@@ -1,0 +1,10 @@
+[submodule "worktrees/Isabelle2026-extended_cong"]
+	path = worktrees/Isabelle2026-extended_cong
+	url = https://github.com/xqyww123/isabelle-patched.git
+	branch = Isabelle2026/extended_cong
+	base = Isabelle2026/generic_mksimps
+	ignore = all
+[submodule "worktrees/Isabelle2026-extended_cong-stock"]
+	path = worktrees/Isabelle2026-extended_cong-stock
+	url = https://github.com/xqyww123/isabelle-patched.git
+	ignore = all
