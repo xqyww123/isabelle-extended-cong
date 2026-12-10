@@ -25,9 +25,9 @@ fun engine log ctxt0 bundles T S =
     val ctxt = Extended_Cong_Test.include_bundles bundles ctxt0;
     val R = Extended_Cong_Test_HOL.relation;
     val answer =
-      (case Cong_Entailment.entailed ctxt [R S] [R T] of
-        [Cong_Entailment.No_Rule] => "No_Rule"
-      | [Cong_Entailment.Entails {first, ties}] =>
+      (case Cong_Entailment.entailed ctxt (R T) (R S) of
+        Cong_Entailment.No_Rule => "No_Rule"
+      | Cong_Entailment.Entails {first, ties} =>
           let
             val aT = Term.domain_type (Term.fastype_of T);
             val cx = Thm.cterm_of ctxt (Free ("x", aT)) and cy = Thm.cterm_of ctxt (Free ("y", aT));
@@ -39,8 +39,7 @@ fun engine log ctxt0 bundles T S =
             str ctxt (Thm.prop_of (#thm first (cx, cy))) ^ "; paths of the same cost: " ^
             string_of_int (length others) ^
             (if null others then "" else " with conditions " ^ commas (map conds others))
-          end
-      | _ => "an answer list of another length");
+          end);
   in add log ("engine    " ^ str ctxt0 T ^ "  entails  " ^ str ctxt0 S ^ ": " ^ answer) end;
 
 val shown =

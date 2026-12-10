@@ -114,4 +114,5 @@ session Extended_Cong_Test in "hol" = HOL +
     Extended_Cong_Test_Flip
     Extended_Cong_Test_Turned_Assumptions
     Extended_Cong_Test_Transitivity_Rules
+    Extended_Cong_Test_Rule_Kind
     Extended_Cong_Test_Symmetry_Modulus
