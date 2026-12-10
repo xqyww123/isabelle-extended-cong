@@ -37,6 +37,17 @@ lemma fo_fb: "fo x = fb x"
 lemma fo_ru1: "ru1 G x x' \<Longrightarrow> ru1 G (fo x) (fo x')"
   by (simp add: fo_def)
 
+text \<open>Equations whose two sides have one head: \<open>fp_swap\<close> and \<open>fp_inner\<close> change an argument
+  without a premise; \<open>fp_late\<close> is a congruence rule whose hypothesis names the result of a
+  later premise.\<close>
+
+definition fp :: "int \<Rightarrow> int \<Rightarrow> int" where "fp x y = 0"
+
+lemma fp_swap: "fp x y = fp y x"
+  and fp_inner: "x = x' \<Longrightarrow> fp x y = fp x' (fo y)"
+  and fp_late: "(hq y' \<Longrightarrow> x = x') \<Longrightarrow> y = y' \<Longrightarrow> fp x y = fp x' y'"
+  by (simp_all add: fp_def)
+
 ML \<open>
 local
   open Extended_Cong_Test;
@@ -102,6 +113,19 @@ val _ = kind_is "an entailment between registered relations" @{thm ru1_ru}
 val _ = kind_is "an ordinary congruence rule" @{thm fo_cong} Simplifier.Ordinary_Rule;
 val _ = kind_is "HOL's if_cong" @{thm if_cong} Simplifier.Ordinary_Rule;
 val _ = kind_is "an equation between two heads" @{thm fo_fb} Simplifier.Other_Theorem;
+val _ = kind_is "HOL's if_weak_cong, an argument not rewritten" @{thm if_weak_cong}
+  Simplifier.Ordinary_Rule;
+val _ = kind_is "HOL's map_cong, a rewriting with a bound variable and a hypothesis"
+  @{thm map_cong} Simplifier.Ordinary_Rule;
+val _ = kind_is "HOL's conj_cong, a hypothesis about the result of an earlier rewriting"
+  @{thm conj_cong} Simplifier.Ordinary_Rule;
+val _ = kind_is "HOL's add.commute: one head, the arguments swapped" @{thm add.commute}
+  Simplifier.Other_Theorem;
+val _ = kind_is "one head, the arguments swapped" @{thm fp_swap} Simplifier.Other_Theorem;
+val _ = kind_is "one head, an argument changed without a premise" @{thm fp_inner}
+  Simplifier.Other_Theorem;
+val _ = kind_is "a hypothesis about the result of a later rewriting" @{thm fp_late}
+  Simplifier.Other_Theorem;
 val _ = kind_is "a fact" @{thm okp_all} Simplifier.Other_Theorem;
 
 end

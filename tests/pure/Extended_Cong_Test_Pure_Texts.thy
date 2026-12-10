@@ -75,6 +75,10 @@ val _ = t "[cong] on a reflexivity theorem" "cong" @{thms eqr_refl}
   "ERROR: This is a reflexivity theorem: register its relation with [cong \"eqr\"]:\n\
   \eqr x x";
 
+val _ = t "[cong] on a reflexivity theorem of a relation not registered" "cong" @{thms rnt_refl}
+  "ERROR: This is a reflexivity theorem: register its relation with [cong \"rnt\"]:\n\
+  \rnt x x";
+
 val _ = t "[cong del] on a reflexivity theorem" "cong del" @{thms eqr_refl}
   "ERROR: A registered relation cannot be removed:\neqr x x";
 
