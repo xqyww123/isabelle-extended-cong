@@ -53,4 +53,43 @@ in
 end
 \<close>
 
+text \<open>An ordinary cong rule is not applied again on its own result.  \<open>cy_cong\<close> simplifies x
+  under a hypothesis about y's value before y's rewriting, then y; k0 becomes k1 only under the
+  hypothesis \<open>ok k3\<close>, about y's new value.  The subgoaler simplifies a hypothesis before
+  assuming it, so k2 is rewritten only under \<open>hz\<close>, which only y's premise gives.  A second call
+  does the rewrite, and so does a rewrite rule that changes the node, whose new head's cong rule is
+  applied.\<close>
+
+axiomatization
+  hz :: "prop" and cy :: "i \<Rightarrow> i \<Rightarrow> i" and cw :: "i \<Rightarrow> i \<Rightarrow> i"
+where
+  k2_k3_hz: "PROP hz \<Longrightarrow> k2 \<equiv> k3" and
+  k0_k1: "PROP ok k3 \<Longrightarrow> k0 \<equiv> k1" and
+  cy_cong: "(PROP ok y \<Longrightarrow> x \<equiv> x') \<Longrightarrow> (PROP hz \<Longrightarrow> y \<equiv> y') \<Longrightarrow> cy x y \<equiv> cy x' y'" and
+  cw_cong: "(PROP ok y \<Longrightarrow> x \<equiv> x') \<Longrightarrow> (PROP hz \<Longrightarrow> y \<equiv> y') \<Longrightarrow> cw x y \<equiv> cw x' y'" and
+  cy_cw: "cy x k3 \<equiv> cw x k3"
+
+ML \<open>
+local
+  open Extended_Cong_Test;
+  val ctxt =
+    \<^context> |> Simplifier.add_simps @{thms k2_k3_hz k0_k1} |> Simplifier.add_cong @{thm cy_cong};
+  val ctxt_cw = ctxt |> Simplifier.add_simps @{thms cy_cw} |> Simplifier.add_cong @{thm cw_cong};
+  (*the context, the term, and the result and the steps of Isabelle2026 without the feature*)
+  val cases =
+   [("cy_cong once: x under the hypothesis about y's old value", ctxt, \<^term>\<open>cy k0 k2\<close>,
+      "cy k0 k3", 2),
+    ("a second call on that result", ctxt, \<^term>\<open>cy k0 k3\<close>, "cy k1 k3", 2),
+    ("a rewrite rule changes the node after cy_cong", ctxt_cw, \<^term>\<open>cy k0 k2\<close>, "cw k1 k3", 5)];
+in
+  val _ =
+    cases |> List.app (fn (name, ctxt, t, result, steps) =>
+      let val (res, n, _) = run_conv Simplifier.rewrite 100000 ctxt t in
+        check_text ("as without the feature: " ^ name)
+          (result ^ ", steps " ^ string_of_int steps)
+          (result_text ctxt res ^ ", steps " ^ string_of_int n)
+      end);
+end
+\<close>
+
 end

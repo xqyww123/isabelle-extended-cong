@@ -229,4 +229,56 @@ val _ = against "uv at ru1, ru2, ru3: as the rule at ru3, declared last" (ctx ["
 end
 \<close>
 
+
+section \<open>Two rules that give one argument different hypotheses, and the rule with both\<close>
+
+text \<open>Of two rules that give the same argument different hypotheses, only the chosen one's
+  hypothesis is available.  The rule with both hypotheses follows from the two by cases on the
+  first hypothesis, for any heads and relations, when the hypotheses do not mention the
+  premise's own bound variables (\<open>both_hypotheses\<close>); \<open>gh2_PQ\<close> is derived so from \<open>gh2_P\<close> and
+  \<open>gh2_Q\<close>.\<close>
+
+lemma both_hypotheses:
+  assumes first: "\<And>x y y'. (P x \<Longrightarrow> R y y') \<Longrightarrow> S (f x y) (f x y')"
+    and second: "\<And>x y y'. (Q x \<Longrightarrow> R y y') \<Longrightarrow> S (f x y) (f x y')"
+    and both: "P x \<Longrightarrow> Q x \<Longrightarrow> R y y'"
+  shows "S (f x y) (f x y')"
+proof (cases "P x")
+  case True
+  show ?thesis by (rule second) (rule both [OF True])
+next
+  case False
+  show ?thesis by (rule first) (simp add: False)
+qed
+
+definition gh2 :: "int \<Rightarrow> int \<Rightarrow> int" where "gh2 x y = 0"
+definition gq :: "int \<Rightarrow> int" where "gq x = 0"
+
+lemma gh2_P: "(hp x \<Longrightarrow> ru G y y') \<Longrightarrow> ru G (gh2 x y) (gh2 x y')"
+  and gh2_Q: "(hq x \<Longrightarrow> ru G y y') \<Longrightarrow> ru G (gh2 x y) (gh2 x y')"
+  and gq_both: "hp x \<Longrightarrow> hq x \<Longrightarrow> ru kK (gq x) (atm 622)"
+  by (simp_all add: gh2_def gq_def atm_def ru_def)
+
+lemma gh2_PQ: "(hp x \<Longrightarrow> hq x \<Longrightarrow> ru G y y') \<Longrightarrow> ru G (gh2 x y) (gh2 x y')"
+  by (rule both_hypotheses [where P = hp and Q = hq and R = "ru G" and S = "ru G" and f = gh2,
+    OF gh2_P gh2_Q])
+
+bundle gh2_two = gh2_P [cong "ru G"] gh2_Q [cong "ru G"] gq_both [simp]
+bundle gh2_derived = gh2_PQ [cong "ru G"] gq_both [simp]
+
+ML \<open>
+local
+  open Extended_Cong_Test;
+  fun ctx bs = include_bundles bs \<^context>;
+  val t = \<^term>\<open>ru kK (gh2 (atm 621) (gq (atm 621))) z\<close>;
+in
+
+val _ = probe "two rules with different hypotheses: only the hypothesis of gh2_Q, declared last"
+  (ctx ["gh2_two"]) t (SOME t) [];
+val _ = probe "the rule with both hypotheses, derived from the two" (ctx ["gh2_derived"]) t
+  (SOME \<^term>\<open>ru kK (gh2 (atm 621) (atm 622)) z\<close>) [];
+
+end
+\<close>
+
 end

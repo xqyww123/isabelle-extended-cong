@@ -1,8 +1,9 @@
 (* An argument that the chosen rule freezes, when a rewrite step moves it: freezing holds only at
    the position whose chosen rule freezes the argument; moved elsewhere, the argument is
-   simplified as there.  Every head but zidf is the constant 0, so every rule holds.  Each check
-   rewrites eqs kK t z, where the relation's own rule puts t at the position eqs kK, and a second
-   call leaves the result as it is.  Any failing check fails the build. *)
+   simplified as there.  Every head but zidf and zne is the constant 0, so every rule holds.  Most
+   checks rewrite eqs kK t z, where the relation's own rule puts t at the position eqs kK; the
+   last section starts at a position of \<equiv>.  In each, a second call leaves the result as it is.
+   Any failing check fails the build. *)
 
 theory Extended_Cong_Test_Freezing
   imports Extended_Cong_Test_Relations
@@ -174,6 +175,67 @@ val _ =
 val _ =
   check "zmu not in the weak list with zmu_Mf"
     (not (member (op =) (weak_names ["zmu_ziv"]) \<^const_name>\<open>zmu\<close>)) (K "in the list");
+
+end
+\<close>
+
+
+section \<open>A rewrite whose left side reaches below a head with a rule concluding an equality\<close>
+
+text \<open>At a position of \<open>\<equiv>\<close>, a rule concluding an equality freezes an argument; then a rewrite
+  rule whose left side reaches below that head moves the frozen argument out of it.  Moved, the
+  argument is simplified as where it lands.  \<open>eqs_Ef\<close> is the relation's own rule without
+  \<open>G = G'\<close>; \<open>zef_weak\<close> is an ordinary rule that freezes the subscript, for comparison.\<close>
+
+definition zpp :: "int \<Rightarrow> int" where "zpp x = 0"
+definition zne :: "mstr \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool" where "zne G x y \<longleftrightarrow> \<not> eqs G x y"
+
+lemma eqs_Ef: "eqs kK x x' \<Longrightarrow> eqs kK y y' \<Longrightarrow> eqs G x y = eqs G x' y'"
+  by (simp add: eqs_def)
+
+lemma zef_weak: "x = x' \<Longrightarrow> zef G x = zef G x'"
+  by simp
+
+lemma zpp_S: "eqs kK x x' \<Longrightarrow> eqs kK (zpp x) (zpp x')"
+  and zpp_open: "zpp (zef G x) = zobs G"
+  and zpp_keep: "zpp (zef G x) = zef G (zob x)"
+  and not_eqs: "(\<not> eqs G x y) = zne G x y"
+  by (simp_all add: zpp_def zobs_def zef_def zob_def zne_def eqs_def)
+
+bundle zef_E_open = zef_E [cong "eqs kK"] zpp_open [simp]
+bundle zef_E_open_at_kK = zef_E [cong "eqs kK"] zsw_S [cong "eqs kK"] zpp_S [cong "eqs kK"]
+  zpp_open [simp]
+bundle zef_E_keep = zef_E [cong "eqs kK"] zpp_keep [simp]
+bundle zef_weak_open = zef_weak [cong] zpp_open [simp]
+bundle eqs_Ef_only = eqs_Ef [cong "eqs kK"]
+bundle eqs_Ef_not = eqs_Ef [cong "eqs kK"] not_eqs [simp]
+
+ML \<open>
+local
+  open Extended_Cong_Test;
+  val ctxt0 = \<^context>;
+  fun ctx bs = include_bundles bs ctxt0;
+  val e1_in = \<^term>\<open>zpp (zef (fst (kK, hH)) (atm 901))\<close>;
+  val e4_in = \<^term>\<open>\<not> eqs (fst (kK, hH)) (atm 901) (atm 902)\<close>;
+in
+
+val _ = probe "zef_E at \<equiv> freezes the subscript, zpp_open moves it out: simplified"
+  (ctx ["zef_E_open"]) e1_in (SOME \<^term>\<open>zobs kK\<close>) [];
+val _ = probe "the term after zpp_open, from scratch" (ctx ["zef_E_open"])
+  \<^term>\<open>zobs (fst (kK, hH))\<close> (SOME \<^term>\<open>zobs kK\<close>) [];
+val _ = probe "the same, the subscript frozen by an ordinary weak cong rule"
+  (ctx ["zef_weak_open"]) e1_in (SOME \<^term>\<open>zobs kK\<close>) [];
+val _ = probe "the same at a position of eqs kK" (ctx ["zef_E_open_at_kK"])
+  \<^term>\<open>eqs kK (zsw (zpp (zef (fst (kK, hH)) (atm 901)))) z\<close>
+  (SOME \<^term>\<open>eqs kK (zsw (zobs kK)) z\<close>) [];
+val _ = probe "zpp_keep puts the subscript where zef_E freezes it again: stays"
+  (ctx ["zef_E_keep"]) e1_in (SOME \<^term>\<open>zef (fst (kK, hH)) (zob (atm 901))\<close>) [];
+val _ = probe "the relation's own rule eqs_Ef at \<equiv>, nothing moves: the subscript stays"
+  (ctx ["eqs_Ef_only"]) e4_in (SOME e4_in) [];
+val _ = probe "eqs_Ef at \<equiv>, not_eqs moves the subscript out: simplified" (ctx ["eqs_Ef_not"])
+  e4_in (SOME \<^term>\<open>zne kK (atm 901) (atm 902)\<close>) [];
+val _ = probe "the term after not_eqs, from scratch" (ctx ["eqs_Ef_not"])
+  \<^term>\<open>zne (fst (kK, hH)) (atm 901) (atm 902)\<close> (SOME \<^term>\<open>zne kK (atm 901) (atm 902)\<close>) [];
 
 end
 \<close>
