@@ -1,0 +1,117 @@
+(* The test sessions of extended_cong: build them with an extra
+   "-d contrib/extended_cong/tests".  Isabelle allows one session per directory, so each session
+   has a directory of its own. *)
+
+session Extended_Cong_Test_Pure in "pure" = Pure +
+  description "
+    Checks of extended_cong on Pure alone.  Without an object logic: rewriting by relations of
+    type prop, the choice of a rule, the texts of wrong declarations, an equality written against
+    one a morphism produces, the rewrite at the root of a condition, the walk order, symmetry
+    rules, and the results and steps of a simpset without relations against those of Isabelle
+    without the feature.  With a minimal object logic: the attribute cong, its replay by locales,
+    interpretations and bundles.  Any failing check fails the build.
+  "
+  options [timeout = 600]
+  theories
+    Extended_Cong_Test_Pure_Base
+    Extended_Cong_Test_Pure_Stock
+    Extended_Cong_Test_Pure_Relations
+    Extended_Cong_Test_Pure_Rewriting
+    Extended_Cong_Test_Pure_Texts
+    Extended_Cong_Test_Pure_Written_Equality
+    Extended_Cong_Test_Pure_Root_Step
+    Extended_Cong_Test_Pure_Walk_Order
+    Extended_Cong_Test_Pure_Symmetry
+    Extended_Cong_Test_Pure_Logic
+    Extended_Cong_Test_Pure_Logic_Locale
+    Extended_Cong_Test_Pure_Logic_Replay
+    Extended_Cong_Test_Pure_Logic_Local
+    Extended_Cong_Test_Pure_Logic_Deletion
+    Extended_Cong_Test_Pure_Logic_Attribute
+    Extended_Cong_Test_Pure_Logic_Unregistered
+
+session Extended_Cong_Test in "hol" = HOL +
+  description "
+    Checks of extended_cong on HOL: the examples of the design, the choice of one rule at a
+    node, strength and its transitive completion, the order of declaration across contexts and
+    theory merges, a node that changes an argument its choice reads, the walk order, marks of
+    simplified subterms and frozen arguments moved by a step, sorting by AC rules, the caches of
+    choices and of conditions, conditions shaped as entailments, nested workloads, the texts of
+    wrong declarations, registration, the attribute cong and its replay, symmetry rules, simp
+    flip:, turned assumptions, transitivity rules found by shape.  Every simplification also
+    checks the choice of rules by the debug comparison.  Any failing check fails the build.
+  "
+  options [timeout = 1200]
+  theories
+    Extended_Cong_Test_Base
+    Extended_Cong_Test_Flip_Equations
+    Extended_Cong_Test_Unrelated_Simp
+    Extended_Cong_Test_Replay_Locale
+    Extended_Cong_Test_Replay
+    Extended_Cong_Test_Replay_Local
+    Extended_Cong_Test_Replay_Deletion
+    Extended_Cong_Test_Replay_Unregistered
+    Extended_Cong_Test_Attribute
+    Extended_Cong_Test_Replay_Rewrites
+    Extended_Cong_Test_Walk_Order_Algebra
+    Extended_Cong_Test_Entailment_Base
+    Extended_Cong_Test_Entailment_No_Path
+    Extended_Cong_Test_Entailment_Condition
+    Extended_Cong_Test_Entailment_Lifted
+    Extended_Cong_Test_Entailment_Refl_Trans
+    Extended_Cong_Test_Entailment_Late
+    Extended_Cong_Test_Entailment_Tie_A
+    Extended_Cong_Test_Entailment_Tie_B
+    Extended_Cong_Test_Entailment_Self
+    Extended_Cong_Test_Entailment_Grow
+    Extended_Cong_Test_Entailment_Depth
+    Extended_Cong_Test_Entailment_Bundle
+    Extended_Cong_Test_Relations
+    Extended_Cong_Test_Examples
+    Extended_Cong_Test_Texts
+    Extended_Cong_Test_Registration
+    Extended_Cong_Test_Condition_Cache
+    Extended_Cong_Test_AC
+    Extended_Cong_Test_Selection
+    Extended_Cong_Test_Strength_Stages
+    Extended_Cong_Test_Strength_Chain
+    Extended_Cong_Test_Choice_Cache
+    Extended_Cong_Test_Reselection
+    Extended_Cong_Test_Marks
+    Extended_Cong_Test_Mark_At_Eq
+    Extended_Cong_Test_Variants
+    Extended_Cong_Test_Declarations
+    Extended_Cong_Test_Merge_A
+    Extended_Cong_Test_Merge_B
+    Extended_Cong_Test_Merge_AB
+    Extended_Cong_Test_Merge_BA
+    Extended_Cong_Test_Merge_T
+    Extended_Cong_Test_Merge_TA
+    Extended_Cong_Test_Merge_TB
+    Extended_Cong_Test_Merge_TD
+    Extended_Cong_Test_Merge_TA_TB
+    Extended_Cong_Test_Merge_TB_TA
+    Extended_Cong_Test_Merge_TD_TB
+    Extended_Cong_Test_Walk_Order
+    Extended_Cong_Test_Walk_Order_Warning
+    Extended_Cong_Test_One_Rule
+    Extended_Cong_Test_Nested
+    Extended_Cong_Test_Strength_Base
+    Extended_Cong_Test_Strength_Path_Shape
+    Extended_Cong_Test_Strength_Cheapest_Path
+    Extended_Cong_Test_Strength_Conditions
+    Extended_Cong_Test_Strength_Eq
+    Extended_Cong_Test_Freezing
+    Extended_Cong_Test_Marks_Moved
+    Extended_Cong_Test_Symmetry_Base
+    Extended_Cong_Test_Symmetry
+    Extended_Cong_Test_Symmetry_General
+    Extended_Cong_Test_Symmetry_Locale
+    Extended_Cong_Test_Symmetry_Merge_A
+    Extended_Cong_Test_Symmetry_Merge_B
+    Extended_Cong_Test_Symmetry_Merge_AB
+    Extended_Cong_Test_Symmetry_Merge_BA
+    Extended_Cong_Test_Flip
+    Extended_Cong_Test_Turned_Assumptions
+    Extended_Cong_Test_Transitivity_Rules
+    Extended_Cong_Test_Symmetry_Modulus
