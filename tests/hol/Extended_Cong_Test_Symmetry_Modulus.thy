@@ -1,6 +1,6 @@
 (* A relation with a variable that the left side of a rule can lack: congruence modulo n, written
    \<lambda>x y. modeq x y m, where the position's relation fixes n.  Its symmetry rule is declared after
-   the registration, and the relation is registered again.  Any failing check fails the build. *)
+   the registration.  Any failing check fails the build. *)
 
 theory Extended_Cong_Test_Symmetry_Modulus
   imports Extended_Cong_Test_Symmetry_Base
@@ -28,7 +28,6 @@ lemma fw_gw: "7 < n \<Longrightarrow> modeq (fw a) (gw a) n"
   by (simp add: fw_def gw_def modeq_def)
 
 declare modeq_sym [sym]
-declare modeq_refl [cong "\<lambda>x y. modeq x y m"]
 
 ML \<open>
 local
@@ -40,7 +39,7 @@ local
     check_rewrite name Simplifier.rewrite 2000 ctxt input expected;
 in
 
-val _ = check_rule "the relation registered again has the symmetry rule" ctxt0
+val _ = check_rule "the symmetry rule declared after the registration is found" ctxt0
   (symmetry_of ctxt0 "modeq a b (5::int)")
   (SOME "modeq l r (5::int) \<Longrightarrow> modeq r l (5::int)");
 val _ = rewrites "before the flip the rule rewrites at the modulus of the position"

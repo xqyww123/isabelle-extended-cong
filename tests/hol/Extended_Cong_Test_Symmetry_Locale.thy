@@ -1,6 +1,6 @@
-(* A registration replayed by an interpretation looks the symmetry rule up in the target
-   context: found where the locale declares [sym] before [cong "R"].  Any failing check fails the
-   build. *)
+(* The symmetry rule of a relation that an interpretation registers: the interpretation replays
+   the locale's [sym] rule, found where a rule is turned round, whether the locale declares [sym]
+   before or after [cong "R"].  Any failing check fails the build. *)
 
 theory Extended_Cong_Test_Symmetry_Locale
   imports Extended_Cong_Test_Symmetry_Base
@@ -54,13 +54,11 @@ val _ = symmetry_is "[sym] before [cong] in the locale: the instance has its rul
 val _ = check_rules "and its rules are flipped"
   (flip @{thm ca_la} (add_simps [@{thm ca_la}] ctxt0)) cs
   (Extended_Cong_Test_HOL.both (schematic ctxt0 "la (cb n) (ca (Su n))"));
-val _ = symmetry_is "[sym] after [cong] in the locale: the instance has none" ctxt0
-  "lb a b" NONE;
-val _ = check_text "and its rules are not flipped"
-  "This rule of the relation lb cannot be flipped, since the relation was registered without a \
-  \symmetry rule: declare the symmetry rule with [sym], then register the relation again:\n\
-  \lb (ca (Su n)) (cb n)"
-  (error_text (fn () => flip @{thm ca_lb} ctxt0));
+val _ = symmetry_is "[sym] after [cong] in the locale: the instance has its rule too" ctxt0
+  "lb a b" (SOME "lb l r \<Longrightarrow> lb r l");
+val _ = check_rules "and its rules are flipped"
+  (flip @{thm ca_lb} (add_simps [@{thm ca_lb}] ctxt0)) cs
+  (Extended_Cong_Test_HOL.both (schematic ctxt0 "lb (cb n) (ca (Su n))"));
 
 end
 \<close>

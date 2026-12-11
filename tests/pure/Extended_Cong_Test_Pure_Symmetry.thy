@@ -41,8 +41,8 @@ val _ = rewrites "the new direction rewrites" Simplifier.rewrite 2000 c "PROP rq
 val _ = rewrites "the old direction does not" Simplifier.rewrite 2000 c "PROP rq (fq k1) k2"
   (SOME "PROP rq (fq k1) k2");
 val _ = check_text "the text for a relation without a symmetry rule"
-  "This rule of the relation rn cannot be flipped, since the relation was registered without a \
-  \symmetry rule: declare the symmetry rule with [sym], then register the relation again:\n\
+  "This rule of the relation rn cannot be flipped, since the relation has no symmetry rule: \
+  \declare one with [sym]:\n\
   \rn (fq x) (gq x)"
   (error_text (fn () => flip @{thm fq_gq_n} ctxt0));
 val _ = rewrites "an assumption with a constant on the left: turned"

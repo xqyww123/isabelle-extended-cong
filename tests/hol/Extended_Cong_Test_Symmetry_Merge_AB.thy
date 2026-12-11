@@ -1,4 +1,4 @@
-(* Theory merge, imports A B: the registration of A, with the symmetry rule.  Any failing check
+(* Theory merge, imports A B: the symmetry rule that A declares is found.  Any failing check
    fails the build. *)
 
 theory Extended_Cong_Test_Symmetry_Merge_AB
@@ -6,7 +6,7 @@ theory Extended_Cong_Test_Symmetry_Merge_AB
 begin
 
 ML \<open>
-  Extended_Cong_Test.check_rule "imports A B: the registration of A, with the symmetry rule"
+  Extended_Cong_Test.check_rule "imports A B: the symmetry rule of A"
     \<^context> (Extended_Cong_Test.symmetry_of \<^context> "sh kK a b") (SOME "sh kK l r \<Longrightarrow> sh kK r l")
 \<close>
 

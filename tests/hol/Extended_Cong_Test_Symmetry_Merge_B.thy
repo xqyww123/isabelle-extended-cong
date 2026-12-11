@@ -1,4 +1,4 @@
-(* A parent that keeps the registration of sh without a symmetry rule. *)
+(* A parent without a symmetry rule of sh. *)
 
 theory Extended_Cong_Test_Symmetry_Merge_B
   imports Extended_Cong_Test_Symmetry_Base

@@ -1,6 +1,7 @@
-(* Only a general [sym] rule fits: its instance is the symmetry rule.  This theory is a leaf: the
-   general rule would fit every relation registered after it.  Any failing check fails the
-   build. *)
+(* A general [sym] rule: its instance is the symmetry rule of every relation, and as the latest
+   fitting rule it also wins over a relation's own earlier rule.  This theory is a leaf: the
+   general rule would fit every relation of the theories importing it.  Any failing check fails
+   the build. *)
 
 theory Extended_Cong_Test_Symmetry_General
   imports Extended_Cong_Test_Symmetry_Base
@@ -30,13 +31,10 @@ in
 
 val _ = symmetry_is "the instance of a general rule" ctxt0 "sf kK a b"
   (SOME "sf kK l r \<Longrightarrow> msym (sf kK) \<Longrightarrow> sf kK r l");
-val _ = symmetry_is "a relation registered before the general rule keeps its own" ctxt0
-  "sa kK a b" (SOME "sa kK l r \<Longrightarrow> sa kK r l");
-val _ = symmetry_is "and one registered without a rule stays without" ctxt0 "sh kK a b" NONE;
-(*registered again after the general rule: the latest fitting rule is the general one*)
-val _ = symmetry_is "registered again, sa takes the general rule: the latest that fits"
-  (declare_in ctxt0 "cong \"sa G\"" @{thm sa_refl}) "sa kK a b"
-  (SOME "sa kK l r \<Longrightarrow> msym (sa kK) \<Longrightarrow> sa kK r l");
+val _ = symmetry_is "sa has a rule of its own, declared earlier: the general rule, the latest"
+  ctxt0 "sa kK a b" (SOME "sa kK l r \<Longrightarrow> msym (sa kK) \<Longrightarrow> sa kK r l");
+val _ = symmetry_is "sh has no rule of its own: the general rule" ctxt0 "sh kK a b"
+  (SOME "sh kK l r \<Longrightarrow> msym (sh kK) \<Longrightarrow> sh kK r l");
 
 end
 \<close>

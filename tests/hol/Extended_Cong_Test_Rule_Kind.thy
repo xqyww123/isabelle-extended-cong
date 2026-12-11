@@ -1,4 +1,7 @@
-(* The kind of a reasoning rule (Simplifier.rule_kind), for the declaration that fits it. *)
+(* The kind of a reasoning rule (Simplifier.rule_kind), for the declaration that fits it, read
+   by the shape whether its relations are registered or not, with what the declaration lacks:
+   a transitivity rule for a reflexivity theorem, the registration of an extended rule's
+   relations or of an entailment's conclusion.  Any failing check fails the build. *)
 
 theory Extended_Cong_Test_Rule_Kind
   imports Extended_Cong_Test_Symmetry_Base
@@ -48,67 +51,110 @@ lemma fp_swap: "fp x y = fp y x"
   and fp_late: "(hq y' \<Longrightarrow> x = x') \<Longrightarrow> y = y' \<Longrightarrow> fp x y = fp x' y'"
   by (simp_all add: fp_def)
 
+text \<open>Rules read by their shape, registered or not: \<open>tw\<close> has a transitivity rule and is not
+  registered; rules of \<open>tu\<close>, not registered, and of \<open>ru1\<close>, registered; a monotonicity
+  lemma; \<open>tr3\<close> relates three arguments of one type; in \<open>tm x y n\<close>, not registered, any two
+  of the three may be the related terms.\<close>
+
+definition tw :: "mstr \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool" where "tw G x y \<longleftrightarrow> x mod 4 = y mod 4"
+definition tr3 :: "int \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool" where "tr3 x y z \<longleftrightarrow> True"
+definition fz :: "mstr \<Rightarrow> int \<Rightarrow> int" where "fz G x = 0"
+definition tm :: "int \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool" where "tm x y n \<longleftrightarrow> x mod 4 = y mod 4"
+
+lemma tw_refl: "tw G x x" and tw_trans [trans]: "tw G x y \<Longrightarrow> tw G y z \<Longrightarrow> tw G x z"
+  by (simp_all add: tw_def)
+
+lemma fo_tu: "tu G x x' \<Longrightarrow> tu G (fo x) (fo x')"
+  and fo_tu_ru1: "tu G x x' \<Longrightarrow> ru1 G (fo x) (fo x')"
+  and fz_tu_eq: "tu G x x' \<Longrightarrow> fz G x = fz G x'"
+  and fo_mono: "x \<le> y \<Longrightarrow> fo x \<le> fo y"
+  and fo_tr3: "tr3 x x' x'' \<Longrightarrow> tr3 (fo x) (fo x') (fo x'')"
+  and tu_ru1: "tu G x y \<Longrightarrow> ru1 G x y"
+  and ru1_tu: "ru1 G x y \<Longrightarrow> tu G x y"
+  and tm_twice: "tm x y (n + n) \<Longrightarrow> tm x y n"
+  by (simp_all add: tu_def ru1_def fo_def tr3_def fz_def tm_def)
+
 ML \<open>
 local
   open Extended_Cong_Test;
   val ctxt = \<^context>;
   fun relation s =
     Term.map_aterms (fn Free (x, T) => Var ((x, 0), T) | t => t) (Syntax.read_term ctxt s);
-  fun text (Simplifier.Reflexivity_Rule R) = "reflexivity theorem of " ^ term_text ctxt R
-    | text (Simplifier.Extended_Rule R) = "extended rule of " ^ term_text ctxt R
-    | text Simplifier.Transitivity_Rule = "transitivity rule"
-    | text Simplifier.Symmetry_Rule = "symmetry rule"
-    | text Simplifier.Entailment_Rule = "entailment rule"
+  (*a relation as printed, its schematic variables renamed in order*)
+  fun rel R = term_text ctxt (norm_vars R);
+  fun text (Simplifier.Transitivity_Rule R) = "transitivity rule of " ^ rel R
+    | text (Simplifier.Symmetry_Rule R) = "symmetry rule of " ^ rel R
+    | text (Simplifier.Reflexivity_Rule (R, {transitivity})) =
+        "reflexivity theorem of " ^ rel R ^
+          (if transitivity then "" else ", without a transitivity rule")
+    | text (Simplifier.Extended_Rule (R, {unregistered})) =
+        "extended rule of " ^ rel R ^
+          (if null unregistered then "" else ", not registered: " ^ commas (map rel unregistered))
+    | text (Simplifier.Entailment_Rule (R, {registered})) =
+        "entailment rule into " ^ rel R ^ (if registered then "" else ", not registered")
     | text Simplifier.Ordinary_Rule = "ordinary congruence rule"
     | text Simplifier.Other_Theorem = "other theorem";
-  fun same (Simplifier.Reflexivity_Rule R, Simplifier.Reflexivity_Rule S) =
-        norm_vars R aconv norm_vars S
-    | same (Simplifier.Extended_Rule R, Simplifier.Extended_Rule S) =
-        norm_vars R aconv norm_vars S
-    | same (k, l) = text k = text l;
   fun kind_is name th expected =
-    let val got = capture name (fn () => Simplifier.rule_kind ctxt th) in
-      check name (same (got, expected))
-        (fn () => "expected: " ^ text expected ^ "\n  got:      " ^ text got)
-    end;
+    check_text name (text expected) (text (capture name (fn () => Simplifier.rule_kind ctxt th)));
+  fun refl s transitivity = Simplifier.Reflexivity_Rule (relation s, {transitivity = transitivity});
+  fun ext s ss = Simplifier.Extended_Rule (relation s, {unregistered = map relation ss});
 in
 
 val _ = kind_is "a transitivity rule of a relation not registered" @{thm tu_trans}
-  Simplifier.Transitivity_Rule;
-val _ = kind_is "the condition last" @{thm tu_trans_last} Simplifier.Transitivity_Rule;
-val _ = kind_is "the condition first" @{thm tu_trans_first} Simplifier.Transitivity_Rule;
+  (Simplifier.Transitivity_Rule (relation "tu G"));
+val _ = kind_is "the condition last" @{thm tu_trans_last}
+  (Simplifier.Transitivity_Rule (relation "tu G"));
+val _ = kind_is "the condition first" @{thm tu_trans_first}
+  (Simplifier.Transitivity_Rule (relation "tu G"));
 val _ = kind_is "a transitivity rule of a registered relation" @{thm sa_trans}
-  Simplifier.Transitivity_Rule;
-val _ = kind_is "HOL's transitivity of =" @{thm trans} Simplifier.Transitivity_Rule;
+  (Simplifier.Transitivity_Rule (relation "sa G"));
+val _ = kind_is "HOL's transitivity of =" @{thm trans}
+  (Simplifier.Transitivity_Rule (relation "(=)"));
 
 val _ = kind_is "a symmetry rule of a relation not registered" @{thm tu_sym}
-  Simplifier.Symmetry_Rule;
-val _ = kind_is "with a condition first" @{thm tu_sym_cond} Simplifier.Symmetry_Rule;
+  (Simplifier.Symmetry_Rule (relation "tu G"));
+val _ = kind_is "with a condition first" @{thm tu_sym_cond}
+  (Simplifier.Symmetry_Rule (relation "tu G"));
 val _ = kind_is "a symmetry rule of a registered relation, which also reads as an entailment"
-  @{thm sa_sym} Simplifier.Symmetry_Rule;
+  @{thm sa_sym} (Simplifier.Symmetry_Rule (relation "sa G"));
 val _ = kind_is "a general symmetry rule, the relation a variable" @{thm gen_sym}
-  Simplifier.Symmetry_Rule;
-val _ = kind_is "HOL's symmetry of =" @{thm sym} Simplifier.Symmetry_Rule;
+  (Simplifier.Symmetry_Rule (relation "r"));
+val _ = kind_is "HOL's symmetry of =" @{thm sym} (Simplifier.Symmetry_Rule (relation "(=)"));
 
-val _ = kind_is "a reflexivity theorem of a relation not registered" @{thm tu_refl}
-  (Simplifier.Reflexivity_Rule (relation "tu G"));
-val _ = kind_is "with a condition" @{thm tu_refl_cond}
-  (Simplifier.Reflexivity_Rule (relation "tu G"));
+val _ = kind_is "a reflexivity theorem of a relation not registered, without [trans]"
+  @{thm tu_refl} (refl "tu G" false);
+val _ = kind_is "with a condition" @{thm tu_refl_cond} (refl "tu G" false);
 val _ = kind_is "the related terms not the last arguments" @{thm tv_refl}
-  (Simplifier.Reflexivity_Rule (relation "\<lambda>x y. tv x G y"));
+  (refl "\<lambda>x y. tv x G y" false);
+val _ = kind_is "a relation not registered, with its transitivity rule" @{thm tw_refl}
+  (refl "tw G" true);
 val _ = kind_is "a reflexivity theorem of a registered relation" @{thm sa_refl}
-  (Simplifier.Reflexivity_Rule (relation "sa G"));
+  (refl "sa G" true);
 val _ = kind_is "the variable also inside an argument" @{thm tu_inside}
   Simplifier.Other_Theorem;
 val _ = kind_is "HOL's reflexivity of =" @{thm refl} Simplifier.Other_Theorem;
 
 val _ = kind_is "an extended rule concluding an equality: the relation of its first rewriting"
-  @{thm ru1_cong} (Simplifier.Extended_Rule (relation "ru1 G"));
-val _ = kind_is "an extended rule concluding a relation" @{thm fo_ru1}
-  (Simplifier.Extended_Rule (relation "ru1 G"));
+  @{thm ru1_cong} (ext "ru1 G" []);
+val _ = kind_is "an extended rule concluding a relation" @{thm fo_ru1} (ext "ru1 G" []);
+val _ = kind_is "by the shape: a relation not registered" @{thm fo_tu} (ext "tu G" ["tu G"]);
+val _ = kind_is "by the shape: the conclusion's relation registered, a rewriting's not"
+  @{thm fo_tu_ru1} (ext "ru1 G" ["tu G"]);
+val _ = kind_is "by the shape: an equality, its rewriting's relation not registered"
+  @{thm fz_tu_eq} (ext "tu G" ["tu G"]);
+val _ = kind_is "by the shape: a monotonicity lemma, a rule of \<le>" @{thm fo_mono}
+  (ext "(\<le>)" ["(\<le>)"]);
+val _ = kind_is "three related arguments of one type: no reading" @{thm fo_tr3}
+  Simplifier.Other_Theorem;
 
 val _ = kind_is "an entailment between registered relations" @{thm ru1_ru}
-  Simplifier.Entailment_Rule;
+  (Simplifier.Entailment_Rule (relation "ru G", {registered = true}));
+val _ = kind_is "an entailment from a relation not registered" @{thm tu_ru1}
+  (Simplifier.Entailment_Rule (relation "ru1 G", {registered = true}));
+val _ = kind_is "by the shape: an entailment into a relation not registered" @{thm ru1_tu}
+  (Simplifier.Entailment_Rule (relation "tu G", {registered = false}));
+val _ = kind_is "by the shape: the related terms those that are arguments in the premise too"
+  @{thm tm_twice} (Simplifier.Entailment_Rule (relation "\<lambda>x y. tm x y n", {registered = false}));
 
 val _ = kind_is "an ordinary congruence rule" @{thm fo_cong} Simplifier.Ordinary_Rule;
 val _ = kind_is "HOL's if_cong" @{thm if_cong} Simplifier.Ordinary_Rule;

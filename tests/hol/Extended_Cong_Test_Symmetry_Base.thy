@@ -1,6 +1,7 @@
-(* Relations with and without symmetry rules, registered after their [sym] rules, and rules of
-   them, for the tests of symmetry rules, simp flip:, turned assumptions and transitivity rules
-   found by their shape.  Every relation is congruence modulo 4; the structure is ignored. *)
+(* Relations with and without symmetry rules, and rules of them, for the tests of symmetry rules,
+   simp flip:, turned assumptions and transitivity rules found by their shape.  A symmetry rule
+   is looked up where a rule is turned round.  Every relation is congruence modulo 4; the
+   structure is ignored. *)
 
 theory Extended_Cong_Test_Symmetry_Base
   imports Extended_Cong_Test_Relations
@@ -11,7 +12,7 @@ section \<open>Relations\<close>
 text \<open>\<open>sa\<close>: a symmetry rule without conditions.  \<open>sb\<close>: everything under \<^term>\<open>mmon G\<close>,
   the symmetry rule with its premise first.  \<open>sc\<close>: the symmetry rule with its condition first.
   \<open>sd\<close>: the symmetry rule with conditions on the related terms.  \<open>se\<close>: two symmetry rules.
-  \<open>sg\<close>: a symmetry rule for one instance only.  \<open>sh\<close>: no symmetry rule declared.\<close>
+  \<open>sg\<close>: a symmetry rule for the instance \<open>sg kK\<close> only.  \<open>sh\<close>: no symmetry rule declared.\<close>
 
 definition sa :: "mstr \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool" where "sa G x y \<longleftrightarrow> x mod 4 = y mod 4"
 definition sb :: "mstr \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool" where "sb G x y \<longleftrightarrow> x mod 4 = y mod 4"
@@ -121,14 +122,12 @@ declare sa_refl [cong "sa G"] sb_refl [cong "sb G"] sc_refl [cong "sc G"] sd_ref
 declare sa_cong [cong "sa G"] sb_cong [cong "sb G"] sc_cong [cong "sc G"] sd_cong [cong "sd G"]
   se_cong [cong "se G"] sg_cong [cong "sg G"] sh_cong [cong "sh G"]
 
-text \<open>The text of a rule of a relation registered without a symmetry rule, which simp flip:
-  refuses.\<close>
+text \<open>The text of a rule of a relation without a symmetry rule, which simp flip: refuses.\<close>
 
 ML \<open>
 val no_symmetry_text =
-  "This rule of the relation \"sh kK\" cannot be flipped, since the relation was registered \
-  \without a symmetry rule: declare the symmetry rule with [sym], then register the relation \
-  \again:\n";
+  "This rule of the relation \"sh kK\" cannot be flipped, since the relation has no symmetry \
+  \rule: declare one with [sym]:\n";
 \<close>
 
 end

@@ -1,8 +1,8 @@
-(* The symmetry rule that a registration finds and stores: without conditions, conditions after or
-   before the premise, conditions on the related terms, the later of two fitting rules, none for a
-   rule about one instance only, none at all; a [sym] rule declared after the registration, then
-   the registration made again; a pattern whose parameter has another normal form; the converse of
-   a relation with a symmetry rule.  Any failing check fails the build. *)
+(* The symmetry rule looked up where a rule is turned round: without conditions, conditions after
+   or before the premise, conditions on the related terms, the later of two fitting rules, a rule
+   about one instance for that instance only, none at all; a [sym] rule declared after the
+   registration, found without registering again; a pattern whose parameter has another normal
+   form; the converse of a relation with a symmetry rule.  Any failing check fails the build. *)
 
 theory Extended_Cong_Test_Symmetry
   imports Extended_Cong_Test_Symmetry_Base
@@ -47,31 +47,29 @@ val _ = symmetry_is "conditions on the related terms are taken" ctxt0 "sd kK a b
   (SOME "sd kK l r \<Longrightarrow> okp l \<Longrightarrow> okp r \<Longrightarrow> sd kK r l");
 val _ = symmetry_is "of two fitting rules the later" ctxt0 "se kK a b"
   (SOME "se kK l r \<Longrightarrow> pP 0 \<Longrightarrow> se kK r l");
-val _ = symmetry_is "a rule for one instance does not fit the pattern" ctxt0 "sg kK a b" NONE;
-val _ = symmetry_is "no rule: registered, without a symmetry rule" ctxt0 "sh kK a b" NONE;
+val _ = symmetry_is "a rule for one instance fits that instance" ctxt0 "sg kK a b"
+  (SOME "sg kK l r \<Longrightarrow> sg kK r l");
+val _ = symmetry_is "and no other instance" ctxt0 "sg hH a b" NONE;
+val _ = symmetry_is "no rule: no symmetry rule declared" ctxt0 "sh kK a b" NONE;
+val _ = check_text "so simp flip: is refused"
+  (no_symmetry_text ^ "sh kK (ca (Su n)) (cb n)")
+  (error_text (fn () => flip @{thm ca_sh} ctxt0));
 val _ = check_rewrite "the relation without a symmetry rule is used as before"
   Simplifier.rewrite 2000 (add_simps [@{thm ca_sh}] ctxt0) "sh kK (ca (Su n)) z"
   (SOME "sh kK (cb n) z");
 
-(*[sym] after the registration; then the reflexivity theorem declared again*)
+(*[sym] after the registration: found where it is used, without registering again*)
 val ctxt1 = attribute_on Calculation.sym_add @{thm sh_sym} ctxt0;
-val _ = symmetry_is "a [sym] rule declared after the registration is not seen" ctxt1
-  "sh kK a b" NONE;
-val _ = check_text "so simp flip: is still refused"
-  (no_symmetry_text ^ "sh kK (ca (Su n)) (cb n)")
-  (error_text (fn () => flip @{thm ca_sh} ctxt1));
-val ctxt2 = declare_in ctxt1 "cong \"sh G\"" @{thm sh_refl};
-val _ = symmetry_is "registered again: the rule is found" ctxt2 "sh kK a b"
+val _ = symmetry_is "a [sym] rule declared after the registration is found" ctxt1 "sh kK a b"
   (SOME "sh kK l r \<Longrightarrow> sh kK r l");
-val _ = check_rules "and simp flip: works" (flip @{thm ca_sh} (add_simps [@{thm ca_sh}] ctxt2)) cs
+val _ = check_rules "and simp flip: works" (flip @{thm ca_sh} (add_simps [@{thm ca_sh}] ctxt1)) cs
   (both (schematic ctxt0 "sh kK (cb n) (ca (Su n))"));
-val ctxt3 = declare_in ctxt2 "cong \"sh G\"" @{thm sh_refl};
-val _ = symmetry_is "a third, identical declaration changes nothing" ctxt3 "sh kK a b"
+val ctxt2 = declare_in ctxt1 "cong \"sh G\"" @{thm sh_refl};
+val _ = symmetry_is "registered again: the same rule" ctxt2 "sh kK a b"
   (SOME "sh kK l r \<Longrightarrow> sh kK r l");
 val _ = check_rewrite "the relation registered again is used as before"
-  Simplifier.rewrite 2000 (add_simps [@{thm ca_sh}] ctxt3) "sh kK (ca (Su n)) z"
+  Simplifier.rewrite 2000 (add_simps [@{thm ca_sh}] ctxt2) "sh kK (ca (Su n)) z"
   (SOME "sh kK (cb n) z");
-(*registering again without any change of [sym] keeps the absence*)
 val _ = symmetry_is "registered again without a [sym] rule: still none"
   (declare_in ctxt0 "cong \"sh G\"" @{thm sh_refl}) "sh kK a b" NONE;
 

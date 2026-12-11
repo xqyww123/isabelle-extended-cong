@@ -368,7 +368,7 @@ fun relation_of ctxt s =
   in (#1 (the (Cong_Entailment.read_statement ctxt t)), Term.maxidx_of_term t) end;
 
 fun symmetry_of ctxt s =
-  let val (U, maxidx) = relation_of ctxt s in Cong_Entailment.symmetry ctxt maxidx U end;
+  let val (U, maxidx) = relation_of ctxt s in Simplifier.symmetry ctxt maxidx U end;
 
 fun transitivity_of ctxt s =
   let val (U, maxidx) = relation_of ctxt s in Cong_Entailment.transitivity ctxt maxidx U end;
