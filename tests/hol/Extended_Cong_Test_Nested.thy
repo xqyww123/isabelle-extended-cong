@@ -1,7 +1,8 @@
 (* Nested workloads at small sizes, every level a node whose rule assumes or reads something new:
    each member's result against the baseline (the term at =, simplified with the equations of
    the steps and no congruence rule) or against the recorded result where it differs by design,
-   a second call on the result (no step, unless the weakened mark was given), the counters.  The
+   a second call on the result (no step, unless the weakened mark was given), the counters, the
+   steps counted, which the debug comparison leaves as they are without it.  The
    members are the extended rules under the debug comparison, and the ordinary congruence rules of
    the same hypotheses without it.  Also the walk order, restart_reads, reads and hyp_reads of
    every rule here.  Any failing check fails the build. *)
@@ -1144,9 +1145,10 @@ local
                 SOME (_, _, _, r, s, cs) => (r, s, cs)
               | NONE => error ("no expected values for " ^ name));
             val flag = not (String.isPrefix "today" (#name m));
-            val (res, _, counts) =
+            val (res, steps, counts) =
               Extended_Cong_Test.capture name (fn () => run flag (#ctxt m) (#goal m));
             val u = (case res of SOME u => u | NONE => error (name ^ ": the step limit"));
+            val steps_ok = not flag orelse #2 (run false (#ctxt m) (#goal m)) = steps;
             val ok_result =
               (case result of
                 Baseline => norm (inner u) aconv norm (inner base_result)
@@ -1163,6 +1165,8 @@ local
               "got " ^ text (#ctxt m) u ^ "; the baseline " ^ text (#ctxt m) base_result);
             Extended_Cong_Test.check (name ^ ": a second call") second_ok
               (K "a second call changes the result");
+            Extended_Cong_Test.check (name ^ ": the steps without the debug comparison")
+              steps_ok (K "the debug comparison changes the steps counted");
             Extended_Cong_Test.check_text (name ^ ": the counters") counts_expected
               (counters counts)
           end;
