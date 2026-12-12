@@ -27,16 +27,19 @@ end
 ML \<open>
 local
   open Extended_Cong_Test;
-  fun section ctxt =
-    String.isSubstring "entailment rules:"
-      (Pretty.string_of (Simplifier.pretty_simpset false ctxt));
+  fun printed ctxt = plain (Pretty.string_of (Simplifier.pretty_simpset false ctxt));
+  val heading = String.isSubstring "entailment rules:";
+  val with_rule = include_bundles ["e_one"] \<^context>;
+  val rule = thm_text with_rule @{thm rk1_rk};
+  val text = printed with_rule;
 in
-val _ = check "print_simpset: no section of entailment rules without one" (not (section \<^context>))
-  (K "the section is printed");
+val _ = check "print_simpset: no section of entailment rules without one"
+  (not (heading (printed \<^context>))) (K "the section is printed");
 val _ = check "print_simpset: the entailment rule from a bundle in its section"
-  (section (include_bundles ["e_one"] \<^context>)) (K "the section is not printed");
+  (heading text andalso String.isSubstring rule text)
+  (fn () => "the section or the rule " ^ rule ^ " is not printed");
 val _ = check "print_simpset: the entailment rule deleted, no section"
-  (not (section (include_bundles ["e_one", "e_one_del"] \<^context>)))
+  (not (heading (printed (include_bundles ["e_one", "e_one_del"] \<^context>))))
   (K "the section is printed");
 end
 \<close>
