@@ -165,6 +165,10 @@ val _ = kind_is "HOL's map_cong, a rewriting with a bound variable and a hypothe
   @{thm map_cong} Simplifier.Ordinary_Rule;
 val _ = kind_is "HOL's conj_cong, a hypothesis about the result of an earlier rewriting"
   @{thm conj_cong} Simplifier.Ordinary_Rule;
+val _ = kind_is "HOL's ball_cong_simp: its hypothesis written with =simp=>, read as a condition"
+  @{thm ball_cong_simp} Simplifier.Other_Theorem;
+val _ = kind_is "HOL's ball_cong: the same rule with \<Longrightarrow>" @{thm ball_cong}
+  Simplifier.Ordinary_Rule;
 val _ = kind_is "HOL's add.commute: one head, the arguments swapped" @{thm add.commute}
   Simplifier.Other_Theorem;
 val _ = kind_is "one head, the arguments swapped" @{thm fp_swap} Simplifier.Other_Theorem;

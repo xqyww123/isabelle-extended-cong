@@ -1,11 +1,13 @@
 (* An entailment rule included from a bundle is used as one declared in the theory; without the
-   bundle the condition is not proved.  Any failing check fails the build. *)
+   bundle the condition is not proved.  print_simpset lists the stored entailment rules in a
+   section of its own, only when there is one.  Any failing check fails the build. *)
 
 theory Extended_Cong_Test_Entailment_Bundle
   imports Extended_Cong_Test_Entailment_Base
 begin
 
 bundle e_one = rk1_rk [cong entailment]
+bundle e_one_del = rk1_rk [cong entailment del]
 
 ML \<open>
 local
@@ -19,6 +21,23 @@ val _ =
   rewrite "hk2 without the bundle of the entailment rule"
     (cfg ["b_wr", "b_hk2", "b_step", "b_pk"] NONE) \<^context>
     \<^term>\<open>wr G0 (hk2 G0 a1)\<close> Same (counts (4, 1, 1, 0, 1, 2, 1, 0));
+end
+\<close>
+
+ML \<open>
+local
+  open Extended_Cong_Test;
+  fun section ctxt =
+    String.isSubstring "entailment rules:"
+      (Pretty.string_of (Simplifier.pretty_simpset false ctxt));
+in
+val _ = check "print_simpset: no section of entailment rules without one" (not (section \<^context>))
+  (K "the section is printed");
+val _ = check "print_simpset: the entailment rule from a bundle in its section"
+  (section (include_bundles ["e_one"] \<^context>)) (K "the section is not printed");
+val _ = check "print_simpset: the entailment rule deleted, no section"
+  (not (section (include_bundles ["e_one", "e_one_del"] \<^context>)))
+  (K "the section is printed");
 end
 \<close>
 

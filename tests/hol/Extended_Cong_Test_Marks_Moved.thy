@@ -2,7 +2,8 @@
    moved into a frozen argument under a hypothesis and taken out there, is simplified again under
    the hypothesis; a mark made under the hypothesis it enters is kept; an ordinary weak rule whose
    post-processing changes the head; the body of an abstraction after a beta step whose argument
-   is not a bound variable.  Any failing check fails the build. *)
+   is not a bound variable; a node whose rule used the position's own relation, proved under a
+   hypothesis, moved out of it.  Any failing check fails the build. *)
 
 theory Extended_Cong_Test_Marks_Moved
   imports Extended_Cong_Test_Freezing
@@ -262,6 +263,49 @@ val _ = probe "the term after the one-point step, from scratch" (ctx ["one_point
   \<^term>\<open>eqs kK (zsw (atm 940)) (atm 903)\<close> (SOME x8_out) [];
 val _ = probe "the one-point rule for the universal quantifier" (ctx ["one_point"])
   \<^term>\<open>\<forall>x. x = atm 940 \<longrightarrow> eqs kK (zsw x) (atm 903)\<close> (SOME x8_out) [];
+
+end
+\<close>
+
+
+section \<open>A rule chosen with the position's own relation, moved out of a hypothesis\<close>
+
+text \<open>The reflexivity of \<open>eqc G\<close> has the condition \<^term>\<open>mmon G\<close>, which holds for
+  \<^term>\<open>hH\<close> but is proved only under a hypothesis.  \<open>zkw_K\<close> walks its first argument under
+  the hypothesis \<^term>\<open>mmon hH\<close>; there \<open>eqc_cong\<close> puts the node of \<open>zn\<close> at \<open>eqc hH\<close>,
+  and \<open>zn_N\<close>, concluding \<open>\<equiv>\<close>, is chosen with its premise at that same relation.
+  \<open>zkw_open\<close> then moves the node out of the hypothesis to a position of \<open>\<equiv>\<close>: there
+  \<open>zn_N\<close> cannot be used, and the argument it froze is simplified.\<close>
+
+definition eqc :: "mstr \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool" where "eqc G x y \<longleftrightarrow> x mod 4 = y mod 4"
+definition zn :: "mstr \<Rightarrow> int \<Rightarrow> int \<Rightarrow> int" where "zn G x y = 0"
+definition zkw :: "mstr \<Rightarrow> bool \<Rightarrow> int \<Rightarrow> bool" where "zkw G b y \<longleftrightarrow> b"
+
+lemma eqc_refl: "mmon G \<Longrightarrow> eqc G x x"
+  and eqc_trans [trans]: "eqc G x y \<Longrightarrow> eqc G y z \<Longrightarrow> eqc G x z"
+  and eqc_cong: "G = G' \<Longrightarrow> eqc G x x' \<Longrightarrow> eqc G y y' \<Longrightarrow> eqc G x y = eqc G' x' y'"
+  and zn_N: "eqc G x x' \<Longrightarrow> zn G x y = zn G x' y"
+  and zkw_K: "(mmon hH \<Longrightarrow> b = b') \<Longrightarrow> eqs hH y y' \<Longrightarrow> zkw hH b y = zkw hH b' y'"
+  and zkw_open: "zkw G b y = b"
+  and zc_step: "atm 985 = atm 986"
+  by (simp_all add: eqc_def zn_def zkw_def atm_def mmon_def hH_def)
+
+declare eqc_refl [cong "eqc G"] eqc_cong [cong "eqc G"]
+
+bundle own_relation_moved = zn_N [cong "eqc G"] zkw_K [cong "eqs hH"] zkw_open [simp]
+  zc_step [simp]
+
+ML \<open>
+local
+  open Extended_Cong_Test;
+  val ctxt = include_bundles ["own_relation_moved"] \<^context>;
+  val out = \<^term>\<open>eqc hH (zn hH a (atm 986)) d\<close>;
+in
+
+val _ = probe "a rule chosen with the position's own relation under a hypothesis, moved out of it"
+  ctxt \<^term>\<open>zkw hH (eqc hH (zn hH a (atm 985)) d) c\<close> (SOME out) [];
+val _ = probe "the term after zkw_open, from scratch" ctxt
+  \<^term>\<open>eqc hH (zn hH a (atm 985)) d\<close> (SOME out) [];
 
 end
 \<close>

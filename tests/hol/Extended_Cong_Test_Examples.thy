@@ -4,8 +4,8 @@
    simplified; If; marks at a position of another relation.  Also: an argument changed by \<equiv>
    alone; the choice that no fixed order of the rules gives; a subscript nested in an argument;
    no hypothesis left in a result; schematic variables; simp del: and simp only:; the steps of
-   Simp_Steps; two steps at one position; rules of a relation with a condition.  Any failing
-   check fails the build. *)
+   Simp_Steps; two steps at one position; rules of a relation with a condition; an argument that
+   is a view of a structure.  Any failing check fails the build. *)
 
 theory Extended_Cong_Test_Examples
   imports Extended_Cong_Test_Relations
@@ -297,6 +297,45 @@ val _ = probe "a rule of the relation whose condition is proved" (with_rules @{t
   \<^term>\<open>eqs kK (atm 53) z\<close> (SOME \<^term>\<open>eqs kK (atm 54) z\<close>) [];
 val _ = probe "a rule of the relation whose condition is not proved: no rewrite"
   (with_rules @{thms q4a5_b}) \<^term>\<open>eqs kK (atm 53) z\<close> (SOME \<^term>\<open>eqs kK (atm 53) z\<close>) [];
+
+end
+\<close>
+
+
+section \<open>An argument that is a view of a structure\<close>
+
+text \<open>\<open>mv S\<close> stands for a view of a structure, as \<open>group.monoid S\<close> is the monoid of a group.  A
+  rule whose argument is \<open>mv S\<close> rewrites it by a premise on the whole argument, \<open>mv S = M'\<close>.
+  A premise on the variable inside, \<open>S = S'\<close>, is read as a condition: the argument then changes
+  without a premise, and the rule is refused.\<close>
+
+definition mv :: "mstr \<Rightarrow> mstr" where "mv S = S"
+
+lemma mults_view:
+  "mv S = M' \<Longrightarrow> eqs (mv S) x x' \<Longrightarrow> eqs (mv S) y y' \<Longrightarrow>
+    eqs (mv S) (mults (mv S) x y) (mults M' x' y')"
+  unfolding eqs_def mults_def by (rule mod_mult_cong)
+
+lemma mults_view_inner:
+  "S = S' \<Longrightarrow> eqs (mv S) x x' \<Longrightarrow> eqs (mv S) y y' \<Longrightarrow>
+    eqs (mv S) (mults (mv S) x y) (mults (mv S') x' y')"
+  unfolding eqs_def mults_def by (rule mod_mult_cong)
+
+ML \<open>
+local
+  open Extended_Cong_Test;
+  val ctxt0 = \<^context>;
+  fun added th = Simplifier.add_extended_cong th (Context.Proof ctxt0);
+in
+
+val _ = check "a premise on the whole argument: the rule is added"
+  (is_some (added @{thm mults_view})) (K "the rule is refused");
+val _ = check "a premise on the variable inside the argument: the rule is refused"
+  (is_none (added @{thm mults_view_inner})) (K "the rule is added");
+val _ = probe "the rule with the premise on the whole argument, at eqs (mv kK)"
+  (Simplifier.add_simps @{thms mults_unit} (Context.proof_of (the (added @{thm mults_view}))))
+  \<^term>\<open>eqs (mv kK) (mults (mv kK) (mults (mv kK) a (ones (mv kK))) b) z\<close>
+  (SOME \<^term>\<open>eqs (mv kK) (mults (mv kK) a b) z\<close>) [];
 
 end
 \<close>
