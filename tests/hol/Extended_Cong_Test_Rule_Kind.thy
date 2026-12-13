@@ -1,7 +1,8 @@
 (* The kind of a reasoning rule (Simplifier.rule_kind), for the declaration that fits it, read
    by the shape whether its relations are registered or not, with what the declaration lacks:
    a transitivity rule for a reflexivity theorem, the registration of an extended rule's
-   relations or of an entailment's conclusion.  Any failing check fails the build. *)
+   relations or of an entailment's conclusion; the relation, printed, read back as [cong "R"]
+   reads it (Simplifier.read_cong_relation).  Any failing check fails the build. *)
 
 theory Extended_Cong_Test_Rule_Kind
   imports Extended_Cong_Test_Symmetry_Base
@@ -177,6 +178,57 @@ val _ = kind_is "one head, an argument changed without a premise" @{thm fp_inner
 val _ = kind_is "a hypothesis about the result of a later rewriting" @{thm fp_late}
   Simplifier.Other_Theorem;
 val _ = kind_is "a fact" @{thm okp_all} Simplifier.Other_Theorem;
+
+end
+\<close>
+
+text \<open>The relation of a reading, printed with its schematic variables and read back as the
+  attribute reads \<open>[cong "R"]\<close>: with it, the attribute's reading of the theorem accepts the
+  theorem; with another relation it refuses it; a text that does not read is an error.\<close>
+
+ML \<open>
+local
+  open Extended_Cong_Test;
+  val ctxt = \<^context>;
+  fun reading Simplifier.Ordinary = "ordinary congruence rule"
+    | reading (Simplifier.Reflexivity _) = "reflexivity theorem"
+    | reading (Simplifier.Extended _) = "extended rule"
+    | reading (Simplifier.Refused _) = "refused";
+  (*the relation to write in [cong "R"], as printed*)
+  fun printed th =
+    (case Simplifier.rule_kind ctxt th of
+      Simplifier.Reflexivity_Rule (R, _) => term_text ctxt R
+    | Simplifier.Extended_Rule (R, _) => term_text ctxt R
+    | _ => error "no relation to write in [cong \"R\"]");
+  fun read_back name text th expected =
+    check_text name expected
+      (capture name (fn () =>
+        reading (Simplifier.read_cong ctxt (SOME (Simplifier.read_cong_relation ctxt text)) th)));
+  fun round_trip name th expected = read_back name (capture name (fn () => printed th)) th expected;
+  fun error_kind text =
+    (case Exn.capture_body (fn () => Simplifier.read_cong_relation ctxt text) of
+      Exn.Exn (ERROR _) => "ERROR"
+    | Exn.Exn exn => "EXCEPTION " ^ Runtime.exn_message exn
+    | Exn.Res _ => "(no error)");
+in
+
+val _ = round_trip "read back: an extended rule concluding an equality" @{thm ru1_cong}
+  "extended rule";
+val _ = round_trip "read back: an extended rule concluding a relation" @{thm fo_ru1}
+  "extended rule";
+val _ = round_trip "read back: a reflexivity theorem of a registered relation" @{thm sa_refl}
+  "reflexivity theorem";
+val _ = round_trip "read back: a relation written as an abstraction" @{thm tv_refl}
+  "reflexivity theorem";
+val _ = read_back "another registered relation" "ru2 G" @{thm ru1_cong} "refused";
+val _ = read_back "the equality, on an ordinary congruence rule" "(=)" @{thm fo_cong}
+  "ordinary congruence rule";
+val _ =
+  check "a schematic variable reads as a free one"
+    (Simplifier.read_cong_relation ctxt "ru1 ?G" aconv Simplifier.read_cong_relation ctxt "ru1 G")
+    (fn () => "different relations");
+val _ = check_text "a text that does not parse" "ERROR" (error_kind "ru1 (");
+val _ = check_text "a term that is no relation" "ERROR" (error_kind "ru1 G 1");
 
 end
 \<close>
