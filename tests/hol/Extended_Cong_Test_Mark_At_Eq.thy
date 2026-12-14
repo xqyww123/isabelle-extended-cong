@@ -1,6 +1,6 @@
 (* Whether the mark of a node whose chosen rule concludes \<equiv> counts at a position of \<equiv>.  The
-   relation rv kK has a reflexivity theorem whose condition no item of the slot accepts, so \<equiv>
-   does not entail it here, while it entails the position's relation eqs kK.  The node is chosen
+   relation rv kK has a reflexivity theorem whose condition okr kK is not proved here (okr_def is
+   no simp rule), so \<equiv> does not entail it here, while it entails the position's relation eqs kK.  The node is chosen
    at eqs kK, then a step moves it to a position of \<equiv>.  When the candidate concluding rv kK is
    left unexamined, the mark does not count at \<equiv> and the node gets a difference visit there;
    when it is examined and fails, the mark counts and the node is skipped.  Any failing check
