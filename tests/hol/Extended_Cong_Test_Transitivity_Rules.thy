@@ -5,7 +5,9 @@
    whose condition mentions a variable outside the relation does not hide an earlier one that
    passes.  A relation without a transitivity rule is registered with a warning and used once one
    is declared; a congruence rule may come before the relation is registered.  The ML functions
-   of concept's import, given the relation as [cong "R"] takes it, read such a rule too.  Each
+   of concept's import, given the relation as [cong "R"] takes it, read such a rule too.  A
+   premise whose relation is neither registered nor written is read by its shape; it counts where
+   a relation is written, "(=)" too, and stock's rules stay with stock otherwise.  Each
    registration is made in ML, so that a refusal is a result.  Any failing check fails the
    build. *)
 
@@ -244,6 +246,220 @@ val _ = check "covers, the copy's relation given: no, since it does not read the
     @{thm tn_plus} @{thm tn_plus_kK})) (K "yes");
 val _ = check "covers, no relation given, registered: yes"
   (Simplifier.covers_extended_cong ctxt2 NONE @{thm tn_plus} @{thm tn_plus_kK}) (K "no");
+
+end
+\<close>
+
+text \<open>A premise whose relation is neither registered nor the one written is read by its shape:
+  the argument \<open>t\<close> first, then a new variable \<open>u\<close> unlike \<open>t\<close>; each relation of the rule not
+  registered gets a warning.  A declaration that writes a relation, \<open>"(=)"\<close> too, counts such a
+  relation; \<open>[cong]\<close>, \<open>cong:\<close> and \<open>NONE\<close> do not, so a rule stock takes stays with stock.
+  \<open>tp\<close> is registered, \<open>tq\<close> and \<open>tr\<close> are not.\<close>
+
+definition tp :: "mstr \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool" where "tp G x y \<longleftrightarrow> x mod 4 = y mod 4"
+definition tq :: "int \<Rightarrow> int \<Rightarrow> bool" where "tq x y \<longleftrightarrow> x mod 4 = y mod 4"
+definition tr :: "int \<Rightarrow> int \<Rightarrow> bool" where "tr x y \<longleftrightarrow> x mod 4 = y mod 4"
+definition m4 :: "int \<Rightarrow> int" where "m4 x = x mod 4"
+definition pl :: "int \<Rightarrow> int \<Rightarrow> int" where "pl x y = (x + y) mod 4"
+definition ap :: "(int \<Rightarrow> int) \<Rightarrow> int \<Rightarrow> int" where "ap f x = f x"
+definition q4 :: "int \<Rightarrow> int \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool"
+  where "q4 a b x y \<longleftrightarrow> a = b \<and> x mod 4 = y mod 4"
+
+lemma tp_refl: "tp G x x" and tp_trans: "tp G x y \<Longrightarrow> tp G y z \<Longrightarrow> tp G x z"
+  and tp_cong: "G = G' \<Longrightarrow> tp G x x' \<Longrightarrow> tp G y y' \<Longrightarrow> tp G x y = tp G' x' y'"
+  and tq_refl: "tq x x" and tq_trans: "tq x y \<Longrightarrow> tq y z \<Longrightarrow> tq x z"
+  and ca_tq: "tq (ca (Su n)) (cb n)"
+  by (simp_all add: tp_def tq_def ca_def cb_def)
+
+text \<open>Rules of \<open>tp\<close> whose premises are of \<open>tq\<close>, of \<open>tq\<close> and \<open>tr\<close>, and of \<open>tq\<close> written
+  \<open>R u t\<close>.\<close>
+
+lemma tp_tq: "tq x x' \<Longrightarrow> tq y y' \<Longrightarrow> tp G (x + y) (x' + y')"
+  unfolding tp_def tq_def by (rule mod_add_cong)
+
+lemma tp_tq_tr: "tq x x' \<Longrightarrow> tr y y' \<Longrightarrow> tp G (x + y) (x' + y')"
+  unfolding tp_def tq_def tr_def by (rule mod_add_cong)
+
+lemma tp_conv: "tq x' x \<Longrightarrow> tq y y' \<Longrightarrow> tp G (x + y) (x' + y')"
+  unfolding tp_def tq_def by (rule mod_add_cong) simp_all
+
+text \<open>Equality rules: of \<open>tq\<close> alone; of \<open>tp kK\<close> and \<open>tq\<close>; with a condition that relates an
+  unchanged argument to itself; a condition \<open>q4 y y x x'\<close>, where \<open>y\<close> stands twice beside the
+  pair.\<close>
+
+lemma tq_m4: "tq x x' \<Longrightarrow> m4 x = m4 x'"
+  by (simp add: tq_def m4_def)
+
+lemma tp_tq_pl: "tp kK x x' \<Longrightarrow> tq y y' \<Longrightarrow> pl x y = pl x' y'"
+  unfolding tp_def tq_def pl_def by (rule mod_add_cong)
+
+lemma tp_pyy: "tp kK x x' \<Longrightarrow> tq y y \<Longrightarrow> pl x y = pl x' y"
+  unfolding tp_def pl_def by (rule mod_add_cong) simp_all
+
+lemma eq_pyy: "x = x' \<Longrightarrow> tq y y \<Longrightarrow> pl x y = pl x' y"
+  by simp
+
+lemma q4_pl: "q4 y y x x' \<Longrightarrow> pl x y = pl x' y"
+  unfolding q4_def pl_def by (auto intro: mod_add_cong)
+
+text \<open>A respectfulness condition on an unchanged argument.\<close>
+
+lemma tp_resp: "rel_fun (tp G) (tp G) f f \<Longrightarrow> tp G x x' \<Longrightarrow> tp G (ap f x) (ap f x')"
+  unfolding ap_def by (erule rel_funD)
+
+ML \<open>
+local
+  open Extended_Cong_Test;
+  val ctxt0 = \<^context>;
+  fun quiet f = #1 (collect f);
+  fun register_tq ctxt =
+    quiet (fn () => declare_in (declare_in ctxt "trans" @{thm tq_trans}) "cong \"tq\"" @{thm tq_refl});
+  val ctxt_p =
+    quiet (fn () =>
+      declare_in (declare_in (declare_in ctxt0 "trans" @{thm tp_trans}) "cong \"tp G\""
+        @{thm tp_refl}) "cong \"tp G\"" @{thm tp_cong});
+  fun kind th =
+    (case Simplifier.rule_kind ctxt_p th of
+      Simplifier.Extended_Rule (R, {unregistered}) =>
+        "extended rule of " ^ term_text ctxt_p R ^ ", not registered: " ^
+          commas (map (term_text ctxt_p) unregistered)
+    | Simplifier.Ordinary_Rule => "ordinary rule"
+    | Simplifier.Other_Theorem => "other theorem"
+    | _ => "another kind");
+  fun reading opt_R th =
+    (case Simplifier.read_cong ctxt_p opt_R th of
+      Simplifier.Ordinary => "Ordinary"
+    | Simplifier.Reflexivity _ => "Reflexivity"
+    | Simplifier.Extended _ => "Extended"
+    | Simplifier.Refused text => "Refused: " ^ plain text);
+  fun relation s = SOME (Simplifier.read_cong_relation ctxt_p s);
+  val m4 = \<^const_name>\<open>m4\<close>;
+  val pl = \<^const_name>\<open>pl\<close>;
+  val not_registered =
+    "WARNING: The simplification cannot work on the relation tq: missing reflexivity theorem";
+in
+
+(*a rule of a registered relation whose premises are of a relation not registered*)
+val _ = check_outcome "[cong \"tp G\"], the premises' tq not registered: kept, a warning"
+  (fn () => declare_in ctxt_p "cong \"tp G\"" @{thm tp_tq}) ("(no error)\n" ^ not_registered);
+val ctxt_a = quiet (fn () => declare_in ctxt_p "cong \"tp G\"" @{thm tp_tq});
+val _ = check_rewrite "before tq is registered the rule is not used" Simplifier.rewrite 2000
+  (add_simps @{thms ca_tq} ctxt_a) "tp kK (ca (Su Zu) + y) z" (SOME "tp kK (ca (Su Zu) + y) z");
+val _ = check_rewrite "tq registered afterwards: the rule is used" Simplifier.rewrite 2000
+  (add_simps @{thms ca_tq} (register_tq ctxt_a)) "tp kK (ca (Su Zu) + y) z"
+  (SOME "tp kK (cb Zu + y) z");
+val _ = check_text "read_cong (SOME (tp G)): an extended rule" "Extended"
+  (reading (relation "tp G") @{thm tp_tq});
+val _ = check_text "read_cong NONE: an extended rule" "Extended" (reading NONE @{thm tp_tq});
+val _ = check_outcome "two relations not registered: two warnings"
+  (fn () => declare_in ctxt_p "cong \"tp G\"" @{thm tp_tq_tr})
+  ("(no error)\n" ^ not_registered ^
+    "\nWARNING: The simplification cannot work on the relation tr: missing reflexivity theorem");
+
+(*R u t: a condition, so the rule is refused as before; rule_kind no longer reads the converse*)
+val _ = check_outcome "a premise written R u t: refused, x' is not determined"
+  (fn () => declare_in ctxt_p "cong \"tp G\"" @{thm tp_conv})
+  "ERROR: Bad congruence rule: the argument x' of the right-hand side must be the argument x of \
+  \the left-hand side, or the result of a rewriting of x:\n\
+  \\<lbrakk>tq x' x; tq y y'\<rbrakk> \<Longrightarrow> tp G (x + y) (x' + y')";
+val _ = check_text "rule_kind of a rule with a premise written R u t" "other theorem"
+  (kind @{thm tp_conv});
+
+(*an equality rule whose relations are not registered: stock's, unless "(=)" is written*)
+val _ = check_text "[cong]: stock's rule, no warning"
+  "accepted; ordinary: tq ?x ?x' \<Longrightarrow> m4 ?x \<equiv> m4 ?x' / extended: none / weak: true"
+  (try_text ctxt_p "cong" @{thm tq_m4} m4);
+val _ = check_outcome "[cong]: no warning" (fn () => declare_in ctxt_p "cong" @{thm tq_m4})
+  "(no error)";
+val _ = check_text "cong:: stock's rule"
+  "accepted; ordinary: tq ?x ?x' \<Longrightarrow> m4 ?x \<equiv> m4 ?x' / extended: none / weak: true"
+  (try_modifier ctxt_p "cong:" @{thm tq_m4} m4);
+val _ = check_text "read_cong NONE: an ordinary rule" "Ordinary" (reading NONE @{thm tq_m4});
+val _ = check_outcome "[cong \"(=)\"]: the relation read by the shape counts"
+  (fn () => declare_in ctxt_p "cong \"(=)\"" @{thm tq_m4})
+  "ERROR: This congruence rule rewrites by the relation tq: declare it with [cong \"tq\"]:\n\
+  \tq x x' \<Longrightarrow> m4 x = m4 x'";
+val _ = check_rewrite "[cong], then tq registered: stock's rule, not rewriting by tq"
+  Simplifier.rewrite 2000
+  (add_simps @{thms ca_tq} (register_tq (quiet (fn () => declare_in ctxt_p "cong" @{thm tq_m4}))))
+  "m4 (ca (Su Zu)) = w" (SOME "m4 (ca (Su Zu)) = w");
+val _ = check_rewrite "[cong \"tq\"], then tq registered: rewriting by tq" Simplifier.rewrite 2000
+  (add_simps @{thms ca_tq}
+    (register_tq (quiet (fn () => declare_in ctxt_p "cong \"tq\"" @{thm tq_m4}))))
+  "m4 (ca (Su Zu)) = w" (SOME "m4 (cb Zu) = w");
+
+(*deleting it: [cong del "(=)"] is the inverse of [cong "(=)"]; once tq is registered, only
+  an ordinary rule's deletion would find the rule, and none applies*)
+val ctxt_d1 = quiet (fn () => declare_in ctxt_p "cong" @{thm tq_m4});
+val ctxt_d2 = register_tq ctxt_d1;
+val stock = "accepted; ordinary: tq ?x ?x' \<Longrightarrow> m4 ?x \<equiv> m4 ?x' / extended: none / weak: true";
+val _ = check_text "[cong], then [cong del \"(=)\"]: refused"
+  "error: This congruence rule rewrites by the relation tq: delete it with [cong del \"tq\"]:\n\
+  \tq x x' \<Longrightarrow> m4 x = m4 x'"
+  (try_text ctxt_d1 "cong del \"(=)\"" @{thm tq_m4} m4);
+val _ = check_text "[cong], then [cong del \"tq\"]: stock's rule stays" stock
+  (try_text ctxt_d1 "cong del \"tq\"" @{thm tq_m4} m4);
+val _ = check_text "[cong], then [cong del]: removed"
+  "accepted; ordinary: none / extended: none / weak: false"
+  (try_text ctxt_d1 "cong del" @{thm tq_m4} m4);
+val _ = check_text "[cong], tq registered, then [cong del]: refused"
+  "error: This congruence rule rewrites by the relation tq: delete it with [cong del \"tq\"]:\n\
+  \tq x x' \<Longrightarrow> m4 x = m4 x'"
+  (try_text ctxt_d2 "cong del" @{thm tq_m4} m4);
+val _ = check_text "[cong], tq registered, then [cong del \"tq\"]: stock's rule stays" stock
+  (try_text ctxt_d2 "cong del \"tq\"" @{thm tq_m4} m4);
+val _ = check_text "[cong], tq registered, then cong del:: stock's rule stays" stock
+  (try_modifier ctxt_d2 "cong del:" @{thm tq_m4} m4);
+
+(*concept E's case: a registered relation and one not registered*)
+val _ = check_outcome "[cong \"tp kK\"] on a rule of tp kK and tq: kept, a warning"
+  (fn () => declare_in ctxt_p "cong \"tp kK\"" @{thm tp_tq_pl}) ("(no error)\n" ^ not_registered);
+val _ = check_outcome "[cong] on it: it rewrites by tp kK"
+  (fn () => declare_in ctxt_p "cong" @{thm tp_tq_pl})
+  "ERROR: This congruence rule rewrites by the relation \"tp kK\": declare it with \
+  \[cong \"tp kK\"]:\n\<lbrakk>tp kK x x'; tq y y'\<rbrakk> \<Longrightarrow> pl x y = pl x' y'";
+val _ = check_text "read_cong (SOME (tp kK)) on it: an extended rule" "Extended"
+  (reading (relation "tp kK") @{thm tp_tq_pl});
+val _ = check_text "read_cong NONE on it: an extended rule" "Extended"
+  (reading NONE @{thm tp_tq_pl});
+val _ = check_rewrite "tq registered afterwards: the rule is used" Simplifier.rewrite 2000
+  (add_simps @{thms ca_tq}
+    (register_tq (quiet (fn () => declare_in ctxt_p "cong \"tp kK\"" @{thm tp_tq_pl}))))
+  "pl x (ca (Su Zu)) = w" (SOME "pl x (cb Zu) = w");
+
+(*a condition relating an unchanged argument to itself stays a condition*)
+val _ = check_outcome "[cong \"tp kK\"] with a condition tq y y: kept, y frozen"
+  (fn () => declare_in ctxt_p "cong \"tp kK\"" @{thm tp_pyy})
+  "(no error)\nWARNING: This congruence rule does not rewrite the argument y, so the simplifier \
+  \leaves y unchanged wherever it uses this rule:\n\
+  \\<lbrakk>tp kK x x'; tq y y\<rbrakk> \<Longrightarrow> pl x y = pl x' y";
+val _ = check_text "read_cong NONE on it: an extended rule" "Extended"
+  (reading NONE @{thm tp_pyy});
+val _ = check_text "rule_kind on it" "extended rule of tp kK, not registered: "
+  (kind @{thm tp_pyy});
+val _ = check_outcome "[cong \"tp G\"] with a respectfulness condition: kept, f frozen"
+  (fn () => declare_in ctxt_p "cong \"tp G\"" @{thm tp_resp})
+  "(no error)\nWARNING: This congruence rule does not rewrite the argument f, so the simplifier \
+  \leaves f unchanged wherever it uses this rule:\n\
+  \\<lbrakk>rel_fun (tp G) (tp G) f f; tp G x x'\<rbrakk> \<Longrightarrow> tp G (ap f x) (ap f x')";
+val _ = check_text "rule_kind with a respectfulness condition"
+  "extended rule of tp ?G, not registered: " (kind @{thm tp_resp});
+val _ = check_text "[cong \"(=)\"] on an equality rule with a condition tq y y: stock's"
+  "accepted; ordinary: \<lbrakk>?x \<equiv> ?x'; tq ?y ?y\<rbrakk> \<Longrightarrow> pl ?x ?y \<equiv> pl ?x' ?y / \
+  \extended: none / weak: true"
+  (try_text ctxt_p "cong \"(=)\"" @{thm eq_pyy} pl);
+
+(*y twice beside the pair (x, x'): read by the shape*)
+val _ = check_text "rule_kind with q4 y y x x'"
+  "extended rule of q4 ?y ?y, not registered: q4 ?y ?y" (kind @{thm q4_pl});
+val _ = check_text "[cong] with q4 y y x x': stock's rule"
+  "accepted; ordinary: q4 ?y ?y ?x ?x' \<Longrightarrow> pl ?x ?y \<equiv> pl ?x' ?y / extended: none / \
+  \weak: true"
+  (try_text ctxt_p "cong" @{thm q4_pl} pl);
+val _ = check_outcome "[cong \"(=)\"] with q4 y y x x': it rewrites by q4 y y"
+  (fn () => declare_in ctxt_p "cong \"(=)\"" @{thm q4_pl})
+  "ERROR: This congruence rule rewrites by the relation \"q4 y y\": declare it with \
+  \[cong \"q4 y y\"]:\nq4 y y x x' \<Longrightarrow> pl x y = pl x' y";
 
 end
 \<close>
