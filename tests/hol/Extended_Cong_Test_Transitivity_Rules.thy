@@ -1,9 +1,11 @@
-(* The transitivity rule of a relation is found by its shape: the premises R x y and R y z in this
-   order at any places, the other premises conditions; the engine gets the conditions first.  A
-   condition on a related term is refused, with the rule printed as written; the premises in the
-   other order are no transitivity rule.  A later rule whose condition mentions a variable outside
-   the relation does not hide an earlier one that passes.  Each registration is made in ML, so
-   that a refusal is a result.  Any failing check fails the build. *)
+(* The transitivity rule of a relation is found by its shape where the relation is used: the
+   premises R x y and R y z in this order at any places, the other premises conditions; the rule
+   used has the conditions first.  A condition on a related term is refused, with the rule
+   printed as written; the premises in the other order are no transitivity rule.  A later rule
+   whose condition mentions a variable outside the relation does not hide an earlier one that
+   passes.  A relation without a transitivity rule is registered with a warning and used once one
+   is declared; a congruence rule may come before the relation is registered.  Each registration
+   is made in ML, so that a refusal is a result.  Any failing check fails the build. *)
 
 theory Extended_Cong_Test_Transitivity_Rules
   imports Extended_Cong_Test_Symmetry_Base
@@ -71,6 +73,14 @@ lemma ta_cong:
 lemma ca_ta: "ta kK (ca (Su n)) (cb n)" and cb_ta: "ta kK (cb (Su n)) (ca n)"
   by (simp_all add: ta_def ca_def cb_def)
 
+text \<open>\<open>tf\<close> in the order: its own congruence rule, its reflexivity theorem, its transitivity
+  rule.\<close>
+
+lemma tf_trans: "tf G x y \<Longrightarrow> tf G y z \<Longrightarrow> tf G x z"
+  and tf_cong: "G = G' \<Longrightarrow> tf G x x' \<Longrightarrow> tf G y y' \<Longrightarrow> tf G x y = tf G' x' y'"
+  and ca_tf: "tf kK (ca (Su n)) (cb n)" and cb_tf: "tf kK (cb (Su n)) (ca n)"
+  by (simp_all add: tf_def ca_def cb_def)
+
 ML \<open>
 local
   open Extended_Cong_Test;
@@ -84,13 +94,13 @@ in
 val _ = registers "the condition last: registered" "cong \"ta G\"" @{thm ta_refl};
 val ctxt_a =
   declare_in (declare_in ctxt0 "cong \"ta G\"" @{thm ta_refl}) "cong \"ta G\"" @{thm ta_cong};
-val _ = transitivity_is "the engine gets the conditions first, then the two premises" ctxt_a
+val _ = transitivity_is "the rule used has the conditions first, then the two premises" ctxt_a
   "ta kK a b" (SOME "mmon kK \<Longrightarrow> ta kK x y \<Longrightarrow> ta kK y z \<Longrightarrow> ta kK x z");
 val _ = check_rewrite "two steps at one position are joined by this rule" Simplifier.rewrite 2000
   (add_simps @{thms ca_ta cb_ta} ctxt_a) "ta kK (ca (Su (Su Zu))) z" (SOME "ta kK (ca Zu) z");
 
 val _ = registers "the condition between the premises: registered" "cong \"tb G\"" @{thm tb_refl};
-val _ = transitivity_is "and the engine gets the same form"
+val _ = transitivity_is "and the rule used has the same form"
   (declare_in ctxt0 "cong \"tb G\"" @{thm tb_refl}) "tb kK a b"
   (SOME "mmon kK \<Longrightarrow> tb kK x y \<Longrightarrow> tb kK y z \<Longrightarrow> tb kK x z");
 
@@ -100,15 +110,33 @@ val _ = check_text "a condition on a related term: refused, the rule printed as 
   \\<lbrakk>td G x y; td G y z; okp x\<rbrakk> \<Longrightarrow> td G x z"
   (error_text (fn () => declare_in ctxt0 "cong \"td G\"" @{thm td_refl}));
 
-val _ = check_text "the premises in the other order: no transitivity rule"
-  "No transitivity rule for the relation \"te G\": declare the transitivity rule with [trans] \
-  \first:\n\<lbrakk>te G x y; te G y z\<rbrakk> \<Longrightarrow> te G x z"
-  (error_text (fn () => declare_in ctxt0 "cong \"te G\"" @{thm te_refl}));
+val _ = check_outcome "the premises in the other order: no transitivity rule, a warning"
+  (fn () => declare_in ctxt0 "cong \"te G\"" @{thm te_refl})
+  "(no error)\nWARNING: The simplification cannot work on the relation \"te G\": missing \
+  \transitivity rule";
 
-val _ = check_text "no [trans] rule at all"
-  "No transitivity rule for the relation \"tf G\": declare the transitivity rule with [trans] \
-  \first:\n\<lbrakk>tf G x y; tf G y z\<rbrakk> \<Longrightarrow> tf G x z"
-  (error_text (fn () => declare_in ctxt0 "cong \"tf G\"" @{thm tf_refl}));
+(*tf: its own congruence rule before the relation is registered, then the reflexivity theorem
+  without a transitivity rule, then the transitivity rule*)
+val _ = check_outcome "a congruence rule of a relation not registered yet: kept, a warning"
+  (fn () => declare_in ctxt0 "cong \"tf G\"" @{thm tf_cong})
+  "(no error)\nWARNING: The simplification cannot work on the relation \"tf G\": missing \
+  \reflexivity theorem";
+val ctxt_f1 = #1 (collect (fn () => declare_in ctxt0 "cong \"tf G\"" @{thm tf_cong}));
+val _ = check_outcome "no [trans] rule at all: registered, a warning"
+  (fn () => declare_in ctxt_f1 "cong \"tf G\"" @{thm tf_refl})
+  "(no error)\nWARNING: The simplification cannot work on the relation \"tf G\": missing \
+  \transitivity rule";
+val ctxt_f2 = #1 (collect (fn () => declare_in ctxt_f1 "cong \"tf G\"" @{thm tf_refl}));
+val _ = transitivity_is "registered without a transitivity rule: none where it is used" ctxt_f2
+  "tf kK a b" NONE;
+val _ = check_rewrite "so the relation is not used" Simplifier.rewrite 2000
+  (add_simps @{thms ca_tf cb_tf} ctxt_f2) "tf kK (ca (Su (Su Zu))) z"
+  (SOME "tf kK (ca (Su (Su Zu))) z");
+val ctxt_f3 = declare_in ctxt_f2 "trans" @{thm tf_trans};
+val _ = transitivity_is "the transitivity rule declared afterwards is found" ctxt_f3 "tf kK a b"
+  (SOME "tf kK x y \<Longrightarrow> tf kK y z \<Longrightarrow> tf kK x z");
+val _ = check_rewrite "and the congruence rule declared first is used" Simplifier.rewrite 2000
+  (add_simps @{thms ca_tf cb_tf} ctxt_f3) "tf kK (ca (Su (Su Zu))) z" (SOME "tf kK (ca Zu) z");
 
 (*rules with the condition first, and without conditions, are read as before*)
 val _ = transitivity_is "a rule with its condition first" ctxt0 "sb kK a b"
@@ -119,7 +147,7 @@ val _ = transitivity_is "a rule without conditions" ctxt0 "sa kK a b"
 (*conditions with a variable outside the relation*)
 val _ = registers "a clean rule, then one with a variable outside: registered" "cong \"tg G\""
   @{thm tg_refl};
-val _ = transitivity_is "and the engine gets the clean rule"
+val _ = transitivity_is "and the rule used is the clean rule"
   (declare_in ctxt0 "cong \"tg G\"" @{thm tg_refl}) "tg kK a b"
   (SOME "tg kK x y \<Longrightarrow> tg kK y z \<Longrightarrow> tg kK x z");
 val _ = check_text "no clean rule: the text with the latest rule"
@@ -129,9 +157,15 @@ val _ = check_text "no clean rule: the text with the latest rule"
   (error_text (fn () => declare_in ctxt0 "cong \"ti G\"" @{thm ti_refl}));
 val _ = registers "the rule with a variable outside, then a clean one: registered"
   "cong \"tk G\"" @{thm tk_refl};
-val _ = transitivity_is "and the engine gets the clean rule, declared earlier"
+val _ = transitivity_is "and the rule used is the clean rule, declared earlier"
   (declare_in ctxt0 "cong \"tk G\"" @{thm tk_refl}) "tk kK a b"
   (SOME "tk kK x y \<Longrightarrow> tk kK y z \<Longrightarrow> tk kK x z");
+
+(*a symmetry rule is no entailment rule: [cong "R"] on it reads it as a congruence rule, as before*)
+val _ = check_text "[cong \"sa G\"] on a symmetry rule: refused as a congruence rule"
+  "Bad congruence rule: its conclusion must relate f t\<^sub>1 \<dots> t\<^sub>n to f u\<^sub>1 \<dots> u\<^sub>n, where f \
+  \is a constant or fixed variable:\nsa G x y \<Longrightarrow> sa G y x"
+  (error_text (fn () => declare_in ctxt0 "cong \"sa G\"" @{thm sa_sym}));
 
 end
 \<close>

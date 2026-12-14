@@ -4,8 +4,8 @@
    answers this one, whether an item of the slot accepts it or not.  hkg_cong has the condition
    \<And>x y. x \<equiv> y \<Longrightarrow> rg G x y: the Pure equality entails rg G0 where the reflexivity and
    transitivity of rg G0 are proved.  The relation rp G has the ordinary condition pk G, which no
-   item of the slot accepts: it is used where the prover proves pk G0.  Any failing check fails
-   the build. *)
+   item of the slot accepts: it is used where the prover proves pk G0.  rk1_rk is declared by
+   [cong "rk G"], as an entailment rule.  Any failing check fails the build. *)
 
 theory Extended_Cong_Test_Entailment_Refl_Trans
   imports Extended_Cong_Test_Entailment_Base
@@ -21,7 +21,11 @@ lemma wp_cong: "rp G x x' \<Longrightarrow> wp G x = wp G x'" by (simp (no_asm) 
 lemma p_step: "rp G a1 a2" by (simp (no_asm) add: rp_def)
 
 declare rg_refl [cong "rg G"] rp_refl [cong "rp G"]
-declare rk1_rk [cong entailment]
+
+text \<open>The entailment rule declared by \<open>[cong "rk G"]\<close>, its conclusion's relation: as
+  \<open>[cong entailment]\<close> declares it.\<close>
+
+declare rk1_rk [cong "rk G"]
 
 bundle b_wg = wg_cong [cong "rg G"]
 bundle b_gstep = g_step [simp]
@@ -53,6 +57,16 @@ val _ = rw "an ordinary condition of reflexivity and transitivity, proved by the
 val _ = rw "the same, not proved: the relation is not used"
   ["b_wp", "b_pstep"] I
   \<^term>\<open>wp G0 a1\<close> Same (2, 1, 1, 0, 0, 0, 0, 1);
+
+(*[cong "rk G"] stored rk1_rk as an entailment rule; [cong del "rk G"] deletes it*)
+fun stored ctxt' =
+  exists (fn th => Thm.eq_thm_prop (th, @{thm rk1_rk}))
+    (Cong_Entailment.dest_rules (Context.Proof ctxt'));
+val _ = Extended_Cong_Test.check "[cong \"rk G\"] on an entailment rule: stored by the engine"
+  (stored ctxt) (K "rk1_rk is not among the entailment rules");
+val _ = Extended_Cong_Test.check "[cong del \"rk G\"] on it: deleted"
+  (not (stored (Extended_Cong_Test.declare_in ctxt "cong del \"rk G\"" @{thm rk1_rk})))
+  (K "rk1_rk is still among the entailment rules");
 
 end
 \<close>

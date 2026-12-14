@@ -57,9 +57,18 @@ lemma C4: "G = G' \<Longrightarrow> x = x' \<Longrightarrow> pp G x = pp G' x'"
 declare eqs4_trans [trans]
 
 ML \<open>
-val _ = check_attribute \<^context> "E4, eqs G not registered yet" "cong \"eqs G\"" @{thm E4} "eqs"
-  ("error: \"eqs G\" is not a registered relation: declare its reflexivity theorem with \
-   \[cong \"eqs G\"] first:\n" ^ attribute_E4);
+val _ =
+  let
+    val (res, ws) =
+      Extended_Cong_Test.collect (fn () =>
+        Extended_Cong_Test.try_text \<^context> "cong \"eqs G\"" @{thm E4} "eqs");
+  in
+    Extended_Cong_Test.check_text "E4, eqs G not registered yet [cong \"eqs G\"]"
+      ("accepted; ordinary: none / extended: " ^ attribute_E4_ext ^ " / weak: false\n\
+       \WARNING: The simplification cannot work on the relation \"eqs G\": missing reflexivity \
+       \theorem")
+      (cat_lines (res :: map (prefix "WARNING: ") ws))
+  end;
 \<close>
 
 declare eqs4_refl [cong "eqs G"]

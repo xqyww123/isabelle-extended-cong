@@ -307,9 +307,11 @@ fun norm_vars t =
 
 fun same_prop (t, u) = norm_vars t aconv norm_vars u;
 
-(*a proposition as written, its free variables schematic*)
+(*a proposition as written, its free variables that ctxt does not fix schematic*)
 fun schematic ctxt s =
-  Term.map_aterms (fn Free (x, T) => Var ((x, 0), T) | t => t) (Syntax.read_prop ctxt s);
+  Term.map_aterms
+    (fn t as Free (x, T) => if Variable.is_fixed ctxt x then t else Var ((x, 0), T) | t => t)
+    (Syntax.read_prop ctxt s);
 
 fun mentions cs t = Term.exists_subterm (fn Const (c, _) => member (op =) cs c | _ => false) t;
 
@@ -371,7 +373,7 @@ fun symmetry_of ctxt s =
   let val (U, maxidx) = relation_of ctxt s in Simplifier.symmetry ctxt maxidx U end;
 
 fun transitivity_of ctxt s =
-  let val (U, maxidx) = relation_of ctxt s in Cong_Entailment.transitivity ctxt maxidx U end;
+  let val (U, maxidx) = relation_of ctxt s in Simplifier.transitivity ctxt maxidx U end;
 
 (*the rule got is the proposition written as expected, up to the names of its variables*)
 fun check_rule name ctxt got expected =

@@ -1,7 +1,11 @@
 (* A pattern that overlaps a registered one: inside a locale, the instance eqs H of the registered
    eqs ?G is registered again, without an error, and the simplifier works with it there.
    Statements declared [simp] before their relation is registered become its rules at the
-   registration, also in a locale and its interpretation.  Any failing check fails the build. *)
+   registration, also in a locale and its interpretation.  HOL's [simplifier_relation] on a fact
+   equivp R or partial_preordering R: the rules derived and declared, no warning where it is
+   written, a congruence rule declared before it used, the text on another fact, an
+   interpretation that turns the relation into =.
+   Any failing check fails the build. *)
 
 theory Extended_Cong_Test_Registration
   imports Extended_Cong_Test_Relations
@@ -119,5 +123,93 @@ ML \<open>
   Extended_Cong_Test.probe "the interpretation replays the statement and the registration"
     \<^context> \<^term>\<open>br kK (bf (atm 5)) (atm 2)\<close> (SOME \<^term>\<open>br kK (atm 5) (atm 2)\<close>) []
 \<close>
+
+section \<open>Registering by a predicate: [simplifier_relation]\<close>
+
+text \<open>\<open>mq p\<close> is an equivalence where \<open>0 < p\<close>; its congruence rule for \<open>+\<close> is declared before
+  the relation is registered.  \<open>pq\<close> is a preorder.\<close>
+
+definition mq :: "int \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool" where "mq p x y \<longleftrightarrow> x mod p = y mod p"
+definition pq :: "int \<Rightarrow> int \<Rightarrow> bool" where "pq x y \<longleftrightarrow> x \<le> y"
+
+lemma plus_mq: "mq p x x' \<Longrightarrow> mq p y y' \<Longrightarrow> mq p (x + y) (x' + y')"
+  unfolding mq_def by (rule mod_add_cong)
+
+lemma mq_equivp: "0 < p \<Longrightarrow> equivp (mq p)"
+  by (auto intro!: equivpI reflpI sympI transpI simp: mq_def)
+
+lemma pq_preorder: "partial_preordering pq"
+  by unfold_locales (auto simp: pq_def)
+
+lemma pq_reflp: "reflp pq"
+  by (auto intro: reflpI simp: pq_def)
+
+definition mt :: "int \<Rightarrow> int \<Rightarrow> bool" where "mt x y \<longleftrightarrow> x mod 3 = y mod 3"
+definition pt :: "int \<Rightarrow> int \<Rightarrow> bool" where "pt x y \<longleftrightarrow> y \<le> x"
+
+lemma mt_equivp: "equivp mt"
+  by (auto intro!: equivpI reflpI sympI transpI simp: mt_def)
+
+lemma pt_preorder: "partial_preordering pt"
+  by unfold_locales (auto simp: pt_def)
+
+lemma mq_56: "mq 5 (atm 5) (atm 6)"
+  by (simp add: mq_def atm_def)
+
+declare plus_mq [cong "mq p"]
+declare mq_equivp [simplifier_relation] pq_preorder [simplifier_relation]
+
+ML \<open>
+local
+  open Extended_Cong_Test;
+  val ctxt = \<^context>;
+in
+
+val _ = check_rule "equivp: the transitivity rule, with the condition" ctxt
+  (transitivity_of ctxt "mq 5 a b")
+  (SOME "0 < (5::int) \<Longrightarrow> mq 5 x y \<Longrightarrow> mq 5 y z \<Longrightarrow> mq 5 x z");
+val _ = check_rule "equivp: the symmetry rule, with the condition" ctxt
+  (symmetry_of ctxt "mq 5 a b") (SOME "mq 5 x y \<Longrightarrow> 0 < (5::int) \<Longrightarrow> mq 5 y x");
+(*as stored in the simpset: = as \<equiv>*)
+val _ = check_rule "equivp: the relation's own congruence rule, with p = p'" ctxt
+  (try hd (extended_congs ctxt \<^const_name>\<open>mq\<close>))
+  (SOME "0 < p \<Longrightarrow> p \<equiv> p' \<Longrightarrow> mq p x x' \<Longrightarrow> mq p y y' \<Longrightarrow> mq p x y \<equiv> mq p' x' y'");
+val _ = check_rule "partial_preordering: the transitivity rule" ctxt
+  (transitivity_of ctxt "pq a b") (SOME "pq x y \<Longrightarrow> pq y z \<Longrightarrow> pq x z");
+val _ = check_rule "partial_preordering: no symmetry rule" ctxt (symmetry_of ctxt "pq a b") NONE;
+val _ =
+  probe "the congruence rule declared before the registration is used"
+    (add_simps @{thms mq_56} ctxt) \<^term>\<open>mq 5 (atm 3 + atm 5) z\<close>
+    (SOME \<^term>\<open>mq 5 (atm 3 + atm 6) z\<close>) [];
+(*relations new here: the transitivity rule comes with the registration, nothing to warn of*)
+val _ = check_outcome "an equivalence registered where it is written: no warning"
+  (fn () => declare_in ctxt "simplifier_relation" @{thm mt_equivp}) "(no error)";
+val _ = check_outcome "a preorder registered where it is written: no warning"
+  (fn () => declare_in ctxt "simplifier_relation" @{thm pt_preorder}) "(no error)";
+val _ = check_outcome "another fact: the text" (fn () => declare_in ctxt "simplifier_relation"
+  @{thm pq_reflp})
+  "ERROR: [simplifier_relation] needs a fact that concludes \"equivp R\" or \
+  \\"partial_preordering R\":\nreflp pq";
+
+end
+\<close>
+
+text \<open>A locale's relation, declared by \<open>[simplifier_relation]\<close>, and an interpretation that turns
+  it into \<open>=\<close>: the copy registers nothing and gives no error.\<close>
+
+locale eqv = fixes e :: "int \<Rightarrow> int \<Rightarrow> bool" assumes e_equivp: "equivp e"
+begin
+
+declare e_equivp [simplifier_relation]
+
+ML \<open>
+  Extended_Cong_Test.check_rule "in the locale: e registered, its transitivity rule" \<^context>
+    (Extended_Cong_Test.transitivity_of \<^context> "e a b") (SOME "e x y \<Longrightarrow> e y z \<Longrightarrow> e x z")
+\<close>
+
+end
+
+interpretation eqv "(=)"
+  by unfold_locales (rule identity_equivp)
 
 end

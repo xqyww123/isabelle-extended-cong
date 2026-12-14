@@ -11,12 +11,13 @@ axiomatization rnt :: "i \<Rightarrow> i \<Rightarrow> prop" and rnr :: "i \<Rig
   rnt_refl: "PROP rnt x x" and
   ok1: "PROP eqr x x' \<Longrightarrow> PROP eqr (h1 x) (h1 x')" and
   ok_frozen: "PROP eqr x x' \<Longrightarrow> PROP eqr (h2 x y) (h2 x' y)" and
-  bad_unregistered: "PROP rnr x x' \<Longrightarrow> PROP rnr (h1 x) (h1 x')" and
+  unregistered: "PROP rnr x x' \<Longrightarrow> PROP rnr (h1 x) (h1 x')" and
   bad_undetermined: "PROP rs H x x' \<Longrightarrow> PROP eqr (h1 x) (h1 x')" and
   bad_shape: "PROP eqr x x' \<Longrightarrow> PROP eqr (h1 x) x'" and
   bad_two: "PROP eqr x x' \<Longrightarrow> PROP rw x x' \<Longrightarrow> PROP eqr (h1 x) (h1 x')" and
   ordc: "x \<equiv> x' \<Longrightarrow> h1 x \<equiv> h1 x'" and
-  bad_unregistered_eq: "PROP rnr x x' \<Longrightarrow> PROP rnr y y' \<Longrightarrow> (PROP rnr x y \<equiv> PROP rnr x' y')"
+  unregistered_eq: "PROP rnr x x' \<Longrightarrow> PROP rnr y y' \<Longrightarrow> (PROP rnr x y \<equiv> PROP rnr x' y')" and
+  other_parameter: "PROP rs G x x' \<Longrightarrow> PROP rs G (h1 x) (h1 x')"
 
 lemma rvar_refl: assumes "\<And>x. PROP R x x" shows "PROP R x x" by (rule assms)
 
@@ -29,9 +30,8 @@ in
 
 val _ = t "a correct rule: nothing" "cong \"eqr\"" @{thms ok1} "(no error)";
 
-val _ = t "no transitivity rule" "cong \"rnt\"" @{thms rnt_refl}
-  "ERROR: No transitivity rule for the relation rnt: declare the transitivity rule with [trans] \
-  \first:\n\<lbrakk>rnt x y; rnt y z\<rbrakk> \<Longrightarrow> rnt x z";
+val _ = t "no transitivity rule: registered, a warning" "cong \"rnt\"" @{thms rnt_refl}
+  "(no error)\nWARNING: The simplification cannot work on the relation rnt: missing transitivity rule";
 
 val _ = t "the head a variable of undetermined type" "cong \"R\"" @{thms rvar_refl}
   "ERROR: Bad relation R: its head must be a constant or fixed variable";
@@ -41,13 +41,18 @@ val _ = t "the converse of \<equiv>" "cong \"\<lambda>x y. (y \<equiv> x)\""
   [Drule.reflexive_thm]
   "ERROR: Bad relation \"\<lambda>x y. (y \<equiv> x)\": the converse of an equality cannot be registered";
 
-val _ = t "a relation not registered" "cong \"rnr\"" @{thms bad_unregistered}
-  "ERROR: rnr is not a registered relation: declare its reflexivity theorem with [cong \"rnr\"] \
-  \first:\nrnr x x' \<Longrightarrow> rnr (h1 x) (h1 x')";
+val _ = t "a relation not registered yet: kept, a warning" "cong \"rnr\"" @{thms unregistered}
+  "(no error)\nWARNING: The simplification cannot work on the relation rnr: missing reflexivity theorem";
 
 val _ = t "the argument against the conclusion" "cong \"rw\"" @{thms ok1}
   "ERROR: The conclusion is not a statement of the relation rw:\n\
   \eqr x x' \<Longrightarrow> eqr (h1 x) (h1 x')";
+
+(*the same relation with another parameter: the conclusion's relation named*)
+val _ = t "the argument against the conclusion, another parameter" "cong \"rs gK\""
+  @{thms other_parameter}
+  "ERROR: This rule is about the relation \"rs G\", not about the relation \"rs gK\":\n\
+  \rs G x x' \<Longrightarrow> rs G (h1 x) (h1 x')";
 
 val _ = t "a variable no match determines" "cong \"eqr\"" @{thms bad_undetermined}
   "ERROR: Bad congruence rule: the variable H occurs neither on the left-hand side nor in the \
@@ -111,10 +116,9 @@ val _ = t "a relation on an ordinary rule concluding \<equiv>" "cong \"eqr\"" @{
 
 val _ = t "the relation of a rewriting: nothing" "cong \"rs G\"" @{thms rs_cong} "(no error)";
 
-val _ = t "a relation not registered, the conclusion \<equiv>" "cong \"rnr\""
-  @{thms bad_unregistered_eq}
-  "ERROR: rnr is not a registered relation: declare its reflexivity theorem with [cong \"rnr\"] \
-  \first:\n\<lbrakk>rnr x x'; rnr y y'\<rbrakk> \<Longrightarrow> rnr x y \<equiv> rnr x' y'";
+val _ = t "a relation not registered yet, the conclusion \<equiv>: kept, a warning" "cong \"rnr\""
+  @{thms unregistered_eq}
+  "(no error)\nWARNING: The simplification cannot work on the relation rnr: missing reflexivity theorem";
 
 end
 \<close>
