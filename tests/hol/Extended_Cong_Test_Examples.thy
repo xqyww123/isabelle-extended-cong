@@ -325,7 +325,7 @@ ML \<open>
 local
   open Extended_Cong_Test;
   val ctxt0 = \<^context>;
-  fun added th = Simplifier.add_extended_cong th (Context.Proof ctxt0);
+  fun added th = Simplifier.add_extended_cong NONE th (Context.Proof ctxt0);
 in
 
 val _ = check "a premise on the whole argument: the rule is added"

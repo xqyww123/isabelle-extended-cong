@@ -4,8 +4,10 @@
    printed as written; the premises in the other order are no transitivity rule.  A later rule
    whose condition mentions a variable outside the relation does not hide an earlier one that
    passes.  A relation without a transitivity rule is registered with a warning and used once one
-   is declared; a congruence rule may come before the relation is registered.  Each registration
-   is made in ML, so that a refusal is a result.  Any failing check fails the build. *)
+   is declared; a congruence rule may come before the relation is registered.  The ML functions
+   of concept's import, given the relation as [cong "R"] takes it, read such a rule too.  Each
+   registration is made in ML, so that a refusal is a result.  Any failing check fails the
+   build. *)
 
 theory Extended_Cong_Test_Transitivity_Rules
   imports Extended_Cong_Test_Symmetry_Base
@@ -166,6 +168,82 @@ val _ = check_text "[cong \"sa G\"] on a symmetry rule: refused as a congruence 
   "Bad congruence rule: its conclusion must relate f t\<^sub>1 \<dots> t\<^sub>n to f u\<^sub>1 \<dots> u\<^sub>n, where f \
   \is a constant or fixed variable:\nsa G x y \<Longrightarrow> sa G y x"
   (error_text (fn () => declare_in ctxt0 "cong \"sa G\"" @{thm sa_sym}));
+
+end
+\<close>
+
+text \<open>The ML functions of concept's import with the relation given as \<open>[cong "R"]\<close> takes it,
+  here as \<open>rule_kind\<close> gives it: \<open>tn\<close> is not registered when its rules are added, and is
+  registered afterwards.  \<open>tn_plus_kK\<close> is a copy of \<open>tn_plus\<close>.\<close>
+
+definition tn :: "mstr \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool" where "tn G x y \<longleftrightarrow> x mod 4 = y mod 4"
+
+lemma tn_refl: "tn G x x" and tn_trans: "tn G x y \<Longrightarrow> tn G y z \<Longrightarrow> tn G x z"
+  and tn_cong: "G = G' \<Longrightarrow> tn G x x' \<Longrightarrow> tn G y y' \<Longrightarrow> tn G x y = tn G' x' y'"
+  and ca_tn: "tn kK (ca (Su n)) (cb n)"
+  by (simp_all add: tn_def ca_def cb_def)
+
+lemma tn_plus: "tn G x x' \<Longrightarrow> tn G y y' \<Longrightarrow> tn G (x + y) (x' + y')"
+  unfolding tn_def by (rule mod_add_cong)
+
+lemma tn_plus_kK: "tn kK x x' \<Longrightarrow> tn kK y y' \<Longrightarrow> tn kK (x + y) (x' + y')"
+  unfolding tn_def by (rule mod_add_cong)
+
+ML \<open>
+local
+  open Extended_Cong_Test;
+  val ctxt0 = \<^context>;
+  fun relation_of th =
+    (case Simplifier.rule_kind ctxt0 th of
+      Simplifier.Extended_Rule (R, _) => R
+    | _ => error "not an extended rule");
+  val R = relation_of @{thm tn_plus};
+  fun add opt_R th ctxt =
+    Option.map Context.proof_of (Simplifier.add_extended_cong opt_R th (Context.Proof ctxt));
+  fun del opt_R th ctxt =
+    Context.proof_of (Simplifier.del_extended_cong opt_R th (Context.Proof ctxt));
+  fun register ctxt =
+    declare_in (declare_in ctxt "trans" @{thm tn_trans}) "cong \"tn G\"" @{thm tn_refl};
+  fun rewrites_to name ctxt expected =
+    check_rewrite name Simplifier.rewrite 2000 (add_simps @{thms ca_tn} ctxt)
+      "tn kK (ca (Su Zu) + y) z" (SOME expected);
+in
+
+val _ = check "not registered, the relation given: the rule is added"
+  (is_some (add (SOME R) @{thm tn_plus} ctxt0)) (K "nothing added");
+val _ = check "not registered, no relation given: nothing added, as before"
+  (is_none (add NONE @{thm tn_plus} ctxt0)) (K "the rule is added");
+val _ = check "the relation in the kernel's form: the rule is added"
+  (is_some (add (SOME (Simplifier.read_cong_relation ctxt0 "tn G")) @{thm tn_plus} ctxt0))
+  (K "nothing added");
+val _ = check_outcome "adding gives no warning"
+  (fn () => add (SOME R) @{thm tn_plus} ctxt0) "(no error)";
+
+val ctxt1 = the (add (SOME R) @{thm tn_plus} (the (add (SOME R) @{thm tn_cong} ctxt0)));
+val ctxt2 = register ctxt1;
+val _ = rewrites_to "registered afterwards: the rules added before are used" ctxt2
+  "tn kK (cb Zu + y) z";
+val _ = rewrites_to "without tn_plus the term stays"
+  (register (the (add (SOME R) @{thm tn_cong} ctxt0))) "tn kK (ca (Su Zu) + y) z";
+val _ = rewrites_to "deleted before the registration, the relation given: the term stays"
+  (register (del (SOME R) @{thm tn_plus} ctxt1)) "tn kK (ca (Su Zu) + y) z";
+val _ = rewrites_to "deleted before the registration, no relation given: the rule stays"
+  (register (del NONE @{thm tn_plus} ctxt1)) "tn kK (cb Zu + y) z";
+val _ = rewrites_to "deleted after the registration, the relation given: the term stays"
+  (del (SOME R) @{thm tn_plus} ctxt2) "tn kK (ca (Su Zu) + y) z";
+
+val _ = check "covers, the general rule's relation given, not registered: yes"
+  (Simplifier.covers_extended_cong ctxt0 (SOME R) @{thm tn_plus} @{thm tn_plus_kK}) (K "no");
+val _ = check "covers, the general rule and the copy swapped: no"
+  (not (Simplifier.covers_extended_cong ctxt0 (SOME R) @{thm tn_plus_kK} @{thm tn_plus}))
+  (K "yes");
+val _ = check "covers, no relation given, not registered: no"
+  (not (Simplifier.covers_extended_cong ctxt0 NONE @{thm tn_plus} @{thm tn_plus_kK})) (K "yes");
+val _ = check "covers, the copy's relation given: no, since it does not read the general rule"
+  (not (Simplifier.covers_extended_cong ctxt0 (SOME (relation_of @{thm tn_plus_kK}))
+    @{thm tn_plus} @{thm tn_plus_kK})) (K "yes");
+val _ = check "covers, no relation given, registered: yes"
+  (Simplifier.covers_extended_cong ctxt2 NONE @{thm tn_plus} @{thm tn_plus_kK}) (K "no");
 
 end
 \<close>
