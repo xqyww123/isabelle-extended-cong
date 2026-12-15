@@ -5,8 +5,9 @@
    equivp R or partial_preordering R: the rules derived and declared, no warning where it is
    written, a congruence rule declared before it used, the text on another fact, an
    interpretation that turns the relation into =.  [simplifier_relation "R"]: the relation of
-   the fact is R with values for its variables, also after rule_format and in an
-   interpretation; the text where it is not.
+   the fact is R with values for its variables, also after rule_format, where it is a lambda
+   term, and in an interpretation, one whose rewrites fold the relation into a constant too; the
+   text where it is not.
    Any failing check fails the build. *)
 
 theory Extended_Cong_Test_Registration
@@ -162,16 +163,20 @@ declare plus_mq [cong "mq p"]
 declare mq_equivp [simplifier_relation] pq_preorder [simplifier_relation]
 
 text \<open>With the relation written: \<open>mr p\<close> from a statement with \<open>\<forall>\<close> and \<open>\<longrightarrow>\<close>; \<open>mu 5\<close>, an
-  instance of the relation written.\<close>
+  instance of the relation written; \<open>\<lambda>x y. mc x y p\<close>, a lambda term.\<close>
 
 definition mr :: "int \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool" where "mr p x y \<longleftrightarrow> x mod p = y mod p"
 definition mu :: "int \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool" where "mu p x y \<longleftrightarrow> x mod p = y mod p"
+definition mc :: "int \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool" where "mc x y p \<longleftrightarrow> x mod p = y mod p"
 
 lemma mr_equivp: "\<forall>p. 0 < p \<longrightarrow> equivp (mr p)"
   by (auto intro!: equivpI reflpI sympI transpI simp: mr_def)
 
 lemma mu5_equivp: "equivp (mu 5)"
   by (auto intro!: equivpI reflpI sympI transpI simp: mu_def)
+
+lemma mc_equivp: "0 < p \<Longrightarrow> equivp (\<lambda>x y. mc x y p)"
+  by (auto intro!: equivpI reflpI sympI transpI simp: mc_def)
 
 declare mr_equivp [rule_format, simplifier_relation "mr p"]
 
@@ -234,6 +239,24 @@ val _ = check_outcome "another relation, written as a lambda term: the text"
   (fn () => declare_in ctxt "simplifier_relation \"\<lambda>x y. mt y x\"" @{thm mt_equivp})
   "ERROR: This fact is about the relation mt, not about the relation \"\<lambda>x y. mt y x\":\n\
   \equivp mt";
+val _ = check_outcome "a variable of the same name on the two sides: one name"
+  (fn () => declare_in ctxt "simplifier_relation \"mq (p + 1)\"" @{thm mq_equivp})
+  "ERROR: This fact is about the relation \"mq p\", not about the relation \"mq (p + 1)\":\n\
+  \0 < p \<Longrightarrow> equivp (mq p)";
+val _ = check_outcome "a relation of propositions written: the text"
+  (fn () => declare_in ctxt "simplifier_relation \"\<lambda>x y. (y \<equiv> x)\"" @{thm mt_equivp})
+  "ERROR: This fact is about the relation mt, not about the relation \"\<lambda>x y. (y \<equiv> x)\":\n\
+  \equivp mt";
+
+(*a fact whose relation is a lambda term*)
+val _ = check_rule "[simplifier_relation \"\<lambda>x y. mc x y m\"]: registered" ctxt
+  (transitivity_of
+    (declare_in ctxt "simplifier_relation \"\<lambda>x y. mc x y m\"" @{thm mc_equivp}) "mc a b 5")
+  (SOME "0 < (5::int) \<Longrightarrow> mc x y 5 \<Longrightarrow> mc y z 5 \<Longrightarrow> mc x z 5");
+val _ = check_outcome "a fact whose relation is a lambda term, another one written: the text"
+  (fn () => declare_in ctxt "simplifier_relation \"\<lambda>x y. mc x y 3\"" @{thm mc_equivp})
+  "ERROR: This fact is about the relation \"\<lambda>x y. mc x y p\", not about the relation \
+  \\"\<lambda>x y. mc x y 3\":\n0 < p \<Longrightarrow> equivp (\<lambda>x y. mc x y p)";
 
 end
 \<close>
@@ -271,6 +294,25 @@ interpretation eqw mt
 ML \<open>
   Extended_Cong_Test.check_rule "the interpretation by mt: mt registered" \<^context>
     (Extended_Cong_Test.transitivity_of \<^context> "mt a b") (SOME "mt x y \<Longrightarrow> mt y z \<Longrightarrow> mt x z")
+\<close>
+
+text \<open>An interpretation whose \<open>rewrites\<close> folds the relation into the constant \<open>mv\<close>: the copy
+  registers \<open>mv\<close>.\<close>
+
+definition mv :: "int \<Rightarrow> int \<Rightarrow> bool" where "mv = (\<lambda>x y. x mod 7 = y mod 7)"
+
+interpretation seven: eqw "\<lambda>x y. (x::int) mod 7 = y mod 7"
+  rewrites "(\<lambda>x y. (x::int) mod 7 = y mod 7) = mv"
+proof -
+  show "eqw (\<lambda>x y. (x::int) mod 7 = y mod 7)"
+    by unfold_locales (auto intro!: equivpI reflpI sympI transpI)
+  show "(\<lambda>x y. (x::int) mod 7 = y mod 7) = mv"
+    by (rule mv_def [symmetric])
+qed
+
+ML \<open>
+  Extended_Cong_Test.check_rule "the interpretation folded into mv: mv registered" \<^context>
+    (Extended_Cong_Test.transitivity_of \<^context> "mv a b") (SOME "mv x y \<Longrightarrow> mv y z \<Longrightarrow> mv x z")
 \<close>
 
 end
