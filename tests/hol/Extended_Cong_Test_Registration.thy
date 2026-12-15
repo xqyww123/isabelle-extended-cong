@@ -4,7 +4,9 @@
    registration, also in a locale and its interpretation.  HOL's [simplifier_relation] on a fact
    equivp R or partial_preordering R: the rules derived and declared, no warning where it is
    written, a congruence rule declared before it used, the text on another fact, an
-   interpretation that turns the relation into =.
+   interpretation that turns the relation into =.  [simplifier_relation "R"]: the relation of
+   the fact is R with values for its variables, also after rule_format and in an
+   interpretation; the text where it is not.
    Any failing check fails the build. *)
 
 theory Extended_Cong_Test_Registration
@@ -159,6 +161,20 @@ lemma mq_56: "mq 5 (atm 5) (atm 6)"
 declare plus_mq [cong "mq p"]
 declare mq_equivp [simplifier_relation] pq_preorder [simplifier_relation]
 
+text \<open>With the relation written: \<open>mr p\<close> from a statement with \<open>\<forall>\<close> and \<open>\<longrightarrow>\<close>; \<open>mu 5\<close>, an
+  instance of the relation written.\<close>
+
+definition mr :: "int \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool" where "mr p x y \<longleftrightarrow> x mod p = y mod p"
+definition mu :: "int \<Rightarrow> int \<Rightarrow> int \<Rightarrow> bool" where "mu p x y \<longleftrightarrow> x mod p = y mod p"
+
+lemma mr_equivp: "\<forall>p. 0 < p \<longrightarrow> equivp (mr p)"
+  by (auto intro!: equivpI reflpI sympI transpI simp: mr_def)
+
+lemma mu5_equivp: "equivp (mu 5)"
+  by (auto intro!: equivpI reflpI sympI transpI simp: mu_def)
+
+declare mr_equivp [rule_format, simplifier_relation "mr p"]
+
 ML \<open>
 local
   open Extended_Cong_Test;
@@ -191,6 +207,34 @@ val _ = check_outcome "another fact: the text" (fn () => declare_in ctxt "simpli
   "ERROR: [simplifier_relation] needs a fact that concludes \"equivp R\" or \
   \\"partial_preordering R\":\nreflp pq";
 
+(*with the relation written: the relation of the fact is it, with values for its variables*)
+val _ = check_rule "[rule_format, simplifier_relation \"mr p\"]: mr registered" ctxt
+  (transitivity_of ctxt "mr 5 a b")
+  (SOME "0 < (5::int) \<Longrightarrow> mr 5 x y \<Longrightarrow> mr 5 y z \<Longrightarrow> mr 5 x z");
+val _ = check_rule "[simplifier_relation \"mt\"]: mt registered" ctxt
+  (transitivity_of (declare_in ctxt "simplifier_relation \"mt\"" @{thm mt_equivp}) "mt a b")
+  (SOME "mt x y \<Longrightarrow> mt y z \<Longrightarrow> mt x z");
+val _ = check_rule "[simplifier_relation \"mu p\"] on a fact of mu 5: mu 5 registered" ctxt
+  (transitivity_of (declare_in ctxt "simplifier_relation \"mu p\"" @{thm mu5_equivp}) "mu 5 a b")
+  (SOME "mu 5 x y \<Longrightarrow> mu 5 y z \<Longrightarrow> mu 5 x z");
+val _ = check_outcome "the relation written as a lambda term"
+  (fn () => declare_in ctxt "simplifier_relation \"\<lambda>x y. mt x y\"" @{thm mt_equivp})
+  "(no error)";
+val _ = check_outcome "a preorder with its relation written"
+  (fn () => declare_in ctxt "simplifier_relation \"pt\"" @{thm pt_preorder}) "(no error)";
+val _ = check_outcome "a fact more general than the relation written: the text"
+  (fn () => declare_in ctxt "simplifier_relation \"mq 5\"" @{thm mq_equivp})
+  "ERROR: This fact is about the relation \"mq p\", not about the relation \"mq 5\":\n\
+  \0 < p \<Longrightarrow> equivp (mq p)";
+val _ = check_outcome "another relation: the text"
+  (fn () => declare_in ctxt "simplifier_relation \"mt\"" @{thm pt_preorder})
+  "ERROR: This fact is about the relation pt, not about the relation mt:\n\
+  \partial_preordering pt";
+val _ = check_outcome "another relation, written as a lambda term: the text"
+  (fn () => declare_in ctxt "simplifier_relation \"\<lambda>x y. mt y x\"" @{thm mt_equivp})
+  "ERROR: This fact is about the relation mt, not about the relation \"\<lambda>x y. mt y x\":\n\
+  \equivp mt";
+
 end
 \<close>
 
@@ -211,5 +255,22 @@ end
 
 interpretation eqv "(=)"
   by unfold_locales (rule identity_equivp)
+
+text \<open>With the relation written: the interpretation by \<open>mt\<close> registers \<open>mt\<close>.\<close>
+
+locale eqw = fixes w :: "int \<Rightarrow> int \<Rightarrow> bool" assumes w_equivp: "equivp w"
+begin
+
+declare w_equivp [simplifier_relation "w"]
+
+end
+
+interpretation eqw mt
+  by unfold_locales (rule mt_equivp)
+
+ML \<open>
+  Extended_Cong_Test.check_rule "the interpretation by mt: mt registered" \<^context>
+    (Extended_Cong_Test.transitivity_of \<^context> "mt a b") (SOME "mt x y \<Longrightarrow> mt y z \<Longrightarrow> mt x z")
+\<close>
 
 end
