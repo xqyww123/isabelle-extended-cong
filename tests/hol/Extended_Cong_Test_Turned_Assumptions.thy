@@ -46,13 +46,22 @@ val _ = rewrites "while the same rule flipped by the user rewrites" Simplifier.r
   (add_simps [@{thm okp_all}] (flip @{thm ca_sd} ctxt0)) "sd kK (cb n) z"
   (SOME "sd kK (ca (Su n)) z");
 
-(*a declared rule against the assumption turned round*)
+(*a declared rule against the assumption turned round.  Used as they are, the premises make a
+  cycle: the loop detection leaves its least term; without it the step limit is reached*)
 val loop_sa = add_simps [@{thm z_ca_sa}] ctxt0;
 val loop_eq = add_simps [@{thm z_ca}] ctxt0;
+val no_detection = Config.put Raw_Simplifier.simp_loop_detection false;
 val _ = rewrites "the relation, premises used as they are: the step limit"
-  Simplifier.asm_rewrite loop_sa "sa kK 0 (ca Zu) \<Longrightarrow> sa kK (ca Zu) z" NONE;
+  Simplifier.asm_rewrite (no_detection loop_sa) "sa kK 0 (ca Zu) \<Longrightarrow> sa kK (ca Zu) z" NONE;
 val _ = rewrites "an equation of the same shape, without the feature: the step limit"
-  Simplifier.asm_rewrite loop_eq "0 = ca Zu \<Longrightarrow> pP (ca Zu)" NONE;
+  Simplifier.asm_rewrite (no_detection loop_eq) "0 = ca Zu \<Longrightarrow> pP (ca Zu)" NONE;
+val _ = collect (fn () =>
+  rewrites "the relation, premises used as they are: the least term of the cycle"
+    Simplifier.asm_rewrite loop_sa "sa kK 0 (ca Zu) \<Longrightarrow> sa kK (ca Zu) z"
+    (SOME "sa kK 0 (ca Zu) \<Longrightarrow> sa kK 0 z"));
+val _ = collect (fn () =>
+  rewrites "an equation of the same shape: the least term of the cycle"
+    Simplifier.asm_rewrite loop_eq "0 = ca Zu \<Longrightarrow> pP (ca Zu)" (SOME "0 = ca Zu \<Longrightarrow> pP 0"));
 val _ = rewrites "the relation, premises simplified first: it ends" asm loop_sa
   "sa kK 0 (ca Zu) \<Longrightarrow> sa kK (ca Zu) z" (SOME "sa kK (ca Zu) z");
 val _ = rewrites "the equation, premises simplified first: it ends" asm loop_eq
