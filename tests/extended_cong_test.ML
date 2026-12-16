@@ -31,6 +31,10 @@ fun capture name f =
       if Exn.is_interrupt exn then Exn.reraise exn
       else error ("Failed check: " ^ name ^ "\n  exception " ^ Runtime.exn_message exn));
 
+(*the context in an option; NONE fails the check of this name*)
+fun context_of _ (SOME ctxt) = ctxt
+  | context_of name NONE = error ("Failed check: " ^ name ^ ": a context\n  got none");
+
 
 (** counters of Simp_Stats **)
 

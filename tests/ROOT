@@ -7,9 +7,10 @@ session Extended_Cong_Test_Pure in "pure" = Pure +
     Checks of extended_cong on Pure alone.  Without an object logic: rewriting by relations of
     type prop, the choice of a rule, the texts of wrong declarations, an equality written against
     one a morphism produces, the rewrite at the root of a condition, the walk order, symmetry
-    rules, and the results and steps of a simpset without relations against those of Isabelle
-    without the feature.  With a minimal object logic: the attribute cong, its replay by locales,
-    interpretations and bundles.  Any failing check fails the build.
+    rules, the results and steps of a simpset without relations against those of Isabelle
+    without the feature, and the premises of an implication rewritten before its conclusion with
+    the context they leave.  With a minimal object logic: the attribute cong, its replay by
+    locales, interpretations and bundles.  Any failing check fails the build.
   "
   options [timeout = 600]
   theories
@@ -29,6 +30,7 @@ session Extended_Cong_Test_Pure in "pure" = Pure +
     Extended_Cong_Test_Pure_Logic_Deletion
     Extended_Cong_Test_Pure_Logic_Attribute
     Extended_Cong_Test_Pure_Logic_Unregistered
+    Extended_Cong_Test_Pure_Rewrite_Premises
 
 session Extended_Cong_Test in "hol" = HOL +
   description "
@@ -38,7 +40,8 @@ session Extended_Cong_Test in "hol" = HOL +
     simplified subterms and frozen arguments moved by a step, sorting by AC rules, the caches of
     choices and of conditions, conditions shaped as entailments, nested workloads, the texts of
     wrong declarations, registration, the attribute cong and its replay, symmetry rules, simp
-    flip:, turned assumptions, transitivity rules found by shape.  Every simplification also
+    flip:, turned assumptions, transitivity rules found by shape, the premises of a subgoal
+    rewritten once and their context reused for several conclusions.  Every simplification also
     checks the choice of rules by the debug comparison.  Any failing check fails the build.
   "
   options [timeout = 1200]
@@ -46,6 +49,7 @@ session Extended_Cong_Test in "hol" = HOL +
     Extended_Cong_Test_Base
     Extended_Cong_Test_Flip_Equations
     Extended_Cong_Test_Unrelated_Simp
+    Extended_Cong_Test_Rewrite_Premises
     Extended_Cong_Test_Replay_Locale
     Extended_Cong_Test_Replay
     Extended_Cong_Test_Replay_Local
