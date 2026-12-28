@@ -43,6 +43,20 @@ fun counter counts c = the_default ~1 (AList.lookup (op =) counts c);
 fun counters_text names counts =
   commas (map (fn c => c ^ "=" ^ string_of_int (counter counts c)) names);
 
+(*the calls that a bound on them counts (structure Simp_Calls), without a refused one*)
+val call_counters = ["simp_calls", "condition_proofs", "normal_forms"];
+fun calls_of counts = Integer.sum (map (counter counts) call_counters);
+
+(*f on a context: the counters of Simp_Stats; the calls counted meanwhile are calls_of them*)
+fun counting f ctxt =
+  let
+    val (ctxt1, calls) = Simp_Calls.meter ctxt;
+    val (res, counts) = Simp_Stats.counting f ctxt1;
+    val _ =
+      check "the calls counted" (calls () = calls_of counts) (fn () =>
+        string_of_int (calls ()) ^ " calls, " ^ counters_text call_counters counts);
+  in (res, counts) end;
+
 (*a condition on a counter: its name, the test, what is expected*)
 type condition = string * (int -> bool) * string;
 
@@ -67,7 +81,7 @@ fun run_conv conv bound ctxt t =
   let
     val ct = Thm.cterm_of ctxt t;
     val ((res, steps), counts) =
-      Simp_Stats.counting (fn ctxt' => Simp_Steps.counting bound (fn c => conv c ct) ctxt') ctxt;
+      counting (fn ctxt' => Simp_Steps.counting bound (fn c => conv c ct) ctxt') ctxt;
     val rhs = if steps > bound then NONE else SOME (Thm.term_of (Thm.rhs_of (Exn.release res)));
   in (rhs, steps, counts) end;
 

@@ -243,7 +243,7 @@ fun counted (setup: setup) ctxt0 f =
   let
     val cells = (Unsynchronized.ref 0, Unsynchronized.ref 0, Unsynchronized.ref NONE);
     val (res, counts0) =
-      Simp_Stats.counting (fn ctxt => (#3 cells := Simp_Stats.get ctxt; f ctxt))
+      Extended_Cong_Test.counting (fn ctxt => (#3 cells := Simp_Stats.get ctxt; f ctxt))
         (prepare setup cells ctxt0);
   in (res, [("offered_two_binders", ! (#1 cells)), ("offered_other", ! (#2 cells))] @ counts0) end;
 

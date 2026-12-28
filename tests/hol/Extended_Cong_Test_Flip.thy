@@ -4,7 +4,8 @@
    symmetry rule, for a part of a theorem, through the modifier, in a context that is not visible;
    the exception of ML; equations as without the feature; flipped twice.  A relation of functions:
    the turned rules are beta-normal; a statement equal to the symmetry rule's premise only up to
-   beta.  Any failing check fails the build. *)
+   beta.  Rules that one of their own conditions gives already.  Any failing check fails the
+   build. *)
 
 theory Extended_Cong_Test_Flip
   imports Extended_Cong_Test_Symmetry_Base Extended_Cong_Test_Flip_Equations
@@ -207,6 +208,34 @@ val _ = rules_after "simp flip: a statement equal to the premise up to beta"
   (fn () => flip ca_sa_redex ctxt0) cs_c (both (v "sa kK (cb n) (ca (Su n))"));
 val _ = beta_normal "and the rules are beta-normal" (fn () => flip ca_sa_redex ctxt0) cs_c;
 
+end
+\<close>
+
+text \<open>A simpset takes no rule that one of its own conditions gives already (generic_mksimps), here
+  statements of a relation; of a flipped theorem the turned rules are tested.\<close>
+
+ML \<open>
+local
+  open Extended_Cong_Test;
+  val ctxt0 = \<^context>;
+  val cs = [\<^const_name>\<open>ca\<close>, \<^const_name>\<open>cb\<close>];
+  val both = Extended_Cong_Test_HOL.both;
+  val v = schematic ctxt0;
+  val made = Skip_Proof.make_thm \<^theory> o v;
+  fun added s = add_simps [made s] ctxt0;
+  fun flipped s = flip (made s) ctxt0;
+  val st = "sa kK (ca n) (cb n)";
+  val turned = "sa kK (cb n) (ca n)";
+in
+val _ = check_rules "the condition is the statement: no rule" (added (st ^ " \<Longrightarrow> " ^ st)) cs [];
+val _ = check_rules "the same as an implication of HOL" (added (st ^ " \<longrightarrow> " ^ st)) cs [];
+val _ = check_rules "another condition: both rules" (added ("okp (ca n) \<Longrightarrow> " ^ st)) cs
+  (both (v ("okp (ca n) \<Longrightarrow> " ^ st)));
+val _ = check_rules "the condition is the statement turned round: both rules"
+  (added (st ^ " \<Longrightarrow> " ^ turned)) cs (both (v (st ^ " \<Longrightarrow> " ^ turned)));
+val _ = check_rules "and flipped: no rule" (flipped (st ^ " \<Longrightarrow> " ^ turned)) cs [];
+val _ = check_rules "the condition is the statement, flipped: both rules"
+  (flipped (st ^ " \<Longrightarrow> " ^ st)) cs (both (v (st ^ " \<Longrightarrow> " ^ turned)));
 end
 \<close>
 

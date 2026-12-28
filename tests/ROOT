@@ -41,8 +41,9 @@ session Extended_Cong_Test in "hol" = HOL +
     choices and of conditions, conditions shaped as entailments, nested workloads, the texts of
     wrong declarations, registration, the attribute cong and its replay, symmetry rules, simp
     flip:, turned assumptions, transitivity rules found by shape, the premises of a subgoal
-    rewritten once and their context reused for several conclusions.  Every simplification also
-    checks the choice of rules by the debug comparison.  Any failing check fails the build.
+    rewritten once and their context reused for several conclusions, a bound on the calls of the
+    simplifier.  Every simplification also checks the choice of rules by the debug comparison.
+    Any failing check fails the build.
   "
   options [timeout = 1200]
   theories
@@ -70,6 +71,7 @@ session Extended_Cong_Test in "hol" = HOL +
     Extended_Cong_Test_Entailment_Grow
     Extended_Cong_Test_Entailment_Depth
     Extended_Cong_Test_Entailment_Bundle
+    Extended_Cong_Test_Simp_Calls
     Extended_Cong_Test_Relations
     Extended_Cong_Test_Examples
     Extended_Cong_Test_Texts
