@@ -39,7 +39,7 @@ local
     capture name (fn () =>
       let
         val ((res, steps), counts) =
-          counting (fn ctxt' => Simp_Steps.counting step_bound f ctxt') ctxt;
+          Simp_Stats.counting (fn ctxt' => Simp_Steps.counting step_bound f ctxt') ctxt;
       in (Exn.release res, steps, filter_out (String.isSuffix "_us" o #1) counts) end);
   fun props ctxt = map (Thm.cterm_of ctxt);
   fun terms_text ctxt ts = commas (map (term_text ctxt) ts);

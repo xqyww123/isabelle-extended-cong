@@ -238,7 +238,11 @@ val _ =
       \again:\n  eqs kK (lr x) (lq (lr x))  (rule \"lr_rec\")"
       (error_text (fn () => Simplifier.rewrite ctxt \<^cterm>\<open>at_rel (lr x)\<close>));
     probe "recurring at a relation, in a bounded run: the step limit" ctxt
-      \<^term>\<open>at_rel (lr x)\<close> NONE []
+      \<^term>\<open>at_rel (lr x)\<close> NONE [];
+    check "recurring at a relation, under a bound on the visits: NONE"
+      (is_none (Simp_Visits.limited 1000
+        (fn ctxt' => Simplifier.rewrite ctxt' \<^cterm>\<open>at_rel (lr x)\<close>) ctxt))
+      (K "a result")
   end;
 
 

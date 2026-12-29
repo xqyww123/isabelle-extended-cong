@@ -388,13 +388,25 @@ Then the node is rewritten with the rules of `≡`, the simprocs, and the rules 
 entail `N`, in the order used without this package. Rules of relations are never used at `≡`.
 Simprocs and congruence procedures make steps of `≡` only. After a step, the new term is
 simplified at `N` again, with a new choice. Each step counts as one step of `Simp_Steps`, the step
-counter of the feature `generic_mksimps`, so its bound on the number of steps applies too. Its bound
-on the number of calls (`Simp_Calls`) applies as well. Here a condition of an extended congruence
-rule, an entailment rule, a reflexivity theorem or a transitivity rule counts as one call when the
-simplifier tries to prove it; if the prover tries it (see [Conditions](#conditions)), the calls made
-there count in addition. Each normal form of a relation counts as one call too. An answer that is
-reused does not count. A rewriting of an extended rule is no call, unlike a premise of an ordinary
-congruence rule: its argument is simplified within the call at hand.
+counter of the feature `generic_mksimps`, so its bound on the number of steps applies too.
+
+Its bound on the work of the simplifier (`Simp_Visits`) applies as well; the README of
+`generic_mksimps` says what counts, under "A bound on the work of the simplifier". Two more things
+count here, each by its size, the number of its nodes:
+
+- a condition of an extended congruence rule, an entailment rule, a reflexivity theorem or a
+  transitivity rule, when the simplifier tries to prove it, and again if the prover tries it (see
+  [Conditions](#conditions)), since that is a call of the simplifier;
+- a relation, when its reflexivity theorem and transitivity rule are looked up, and again when its
+  normal form is made.
+
+An answer that is reused does not count. A rewriting of an extended rule is no call, unlike a
+premise of an ordinary congruence rule: its argument is simplified within the call at hand, so its
+size counts once, however deep extended rules nest.
+
+Besides what that README lists under "What is not bounded", three things can still take long here:
+bringing a condition or a relation into beta normal form, a condition solver, and the search for the
+paths of entailment rules between two relations.
 
 What the chosen rule needs (its conditions, the reflexivity and transitivity of the relations of
 its rewritings, the entailment from its conclusion relation to `N`) is proved before any argument
@@ -432,7 +444,7 @@ With `"skip"`:
   It warns at most once per call if the caller's context is visible. The warning lists the steps
   at that position, not the rewrites of their subterms. With tracing on, each detection is traced.
 - If the term recurs inside its own result, simplification fails with an error. In a run bounded
-  by `Simp_Steps.limited`, the result is `NONE`; a bound on the calls alone leaves the error.
+  by `Simp_Steps.limited` or `Simp_Visits.limited`, the result is `NONE`.
 
 A term that keeps growing need never repeat. The check also does not compare steps across separate
 calls, for example one made to prove a condition and the call that asked for it.
