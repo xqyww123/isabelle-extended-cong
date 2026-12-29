@@ -87,18 +87,18 @@ local
      \w\n      candidates=2, attempts=2, taken=2, engine_questions=0, normal_forms=0, \
      \condition_proofs=1, condition_failures=0, refl_trans_failures=0, relation_steps=1",
     "condition  eqs kK entails rw kK (q2): eqs kK (q2 (atm 961)) w   ==>   eqs kK (q2 (atm 961)) w \
-     \  (UNCHANGED)\n      candidates=2, attempts=2, taken=1, engine_questions=1, normal_forms=2, \
+     \  (UNCHANGED)\n      candidates=2, attempts=2, taken=1, engine_questions=0, normal_forms=0, \
      \condition_proofs=2, condition_failures=2, refl_trans_failures=0, relation_steps=0",
     "condition  ==  entails rw kK    (q3): eqs kK (q3 (atm 961)) w   ==>   eqs kK (q3 (atm 961)) w \
      \  (UNCHANGED)\n      candidates=2, attempts=2, taken=1, engine_questions=0, normal_forms=0, \
      \condition_proofs=3, condition_failures=3, refl_trans_failures=1, relation_steps=0",
     "node      c_de (pf_e declared last): eqs kK (pf (atm 961) (atm 961)) w   ==>   eqs kK (pf \
-     \(atm 961) (atm 962)) w\n      candidates=3, attempts=2, taken=2, engine_questions=2, \
-     \normal_forms=2, condition_proofs=1, condition_failures=1, refl_trans_failures=1, \
+     \(atm 961) (atm 962)) w\n      candidates=3, attempts=2, taken=2, engine_questions=1, \
+     \normal_forms=0, condition_proofs=1, condition_failures=1, refl_trans_failures=1, \
      \relation_steps=1",
     "node      c_ed (pf_d declared last): eqs kK (pf (atm 961) (atm 961)) w   ==>   eqs kK (pf \
-     \(atm 962) (atm 961)) w\n      candidates=3, attempts=2, taken=2, engine_questions=2, \
-     \normal_forms=2, condition_proofs=0, condition_failures=0, refl_trans_failures=0, \
+     \(atm 962) (atm 961)) w\n      candidates=3, attempts=2, taken=2, engine_questions=1, \
+     \normal_forms=0, condition_proofs=0, condition_failures=0, refl_trans_failures=0, \
      \relation_steps=1",
     "engine    rw kK  entails  eqs kK: Entails; conditions of the first path []; its theorem: rw \
      \kK x y \<Longrightarrow> eqs kK x y; paths of the same cost: 0",
@@ -108,18 +108,18 @@ local
      \w\n      candidates=2, attempts=2, taken=2, engine_questions=0, normal_forms=0, \
      \condition_proofs=1, condition_failures=0, refl_trans_failures=0, relation_steps=1",
     "condition  eqs kK entails rw kK (q2): eqs kK (q2 (atm 961)) w   ==>   eqs kK (q2 (atm 962)) \
-     \w\n      candidates=2, attempts=2, taken=2, engine_questions=1, normal_forms=2, \
+     \w\n      candidates=2, attempts=2, taken=2, engine_questions=1, normal_forms=0, \
      \condition_proofs=1, condition_failures=0, refl_trans_failures=0, relation_steps=1",
     "condition  ==  entails rw kK    (q3): eqs kK (q3 (atm 961)) w   ==>   eqs kK (q3 (atm 961)) w \
      \  (UNCHANGED)\n      candidates=2, attempts=2, taken=1, engine_questions=0, normal_forms=0, \
      \condition_proofs=3, condition_failures=3, refl_trans_failures=1, relation_steps=0",
     "node      c_de (pf_e declared last): eqs kK (pf (atm 961) (atm 961)) w   ==>   eqs kK (pf \
      \(atm 962) (atm 961)) w\n      candidates=3, attempts=2, taken=2, engine_questions=2, \
-     \normal_forms=2, condition_proofs=0, condition_failures=0, refl_trans_failures=0, \
+     \normal_forms=0, condition_proofs=0, condition_failures=0, refl_trans_failures=0, \
      \relation_steps=1",
     "node      c_ed (pf_d declared last): eqs kK (pf (atm 961) (atm 961)) w   ==>   eqs kK (pf \
      \(atm 962) (atm 961)) w\n      candidates=3, attempts=2, taken=2, engine_questions=2, \
-     \normal_forms=2, condition_proofs=0, condition_failures=0, refl_trans_failures=0, \
+     \normal_forms=0, condition_proofs=0, condition_failures=0, refl_trans_failures=0, \
      \relation_steps=1"];
 in
   val _ = run [];

@@ -44,13 +44,13 @@ in
 
 val _ = rw "the condition of reflexivity and transitivity, no item of the slot accepts it"
   ["b_wg", "b_gstep", "b_pk"] I
-  \<^term>\<open>wg G0 a1\<close> (To \<^term>\<open>wg G0 a2\<close>) (1, 2, 0, 1, 1, 2, 0, 1);
+  \<^term>\<open>wg G0 a1\<close> (To \<^term>\<open>wg G0 a2\<close>) (1, 2, 0, 1, 1, 0, 0, 1);
 val _ = rw "the same, an item without a solve function accepts it: the entailment answers first"
   ["b_wg", "b_gstep", "b_pk"] with_item
-  \<^term>\<open>wg G0 a1\<close> (To \<^term>\<open>wg G0 a2\<close>) (1, 2, 0, 1, 1, 2, 0, 1);
+  \<^term>\<open>wg G0 a1\<close> (To \<^term>\<open>wg G0 a2\<close>) (1, 2, 0, 1, 1, 0, 0, 1);
 val _ = rw "from the Pure equality into rg G0, its reflexivity and transitivity proved"
   ["b_wr", "b_hkg", "b_step", "b_pk"] with_item
-  \<^term>\<open>wr G0 (hkg G0 a1)\<close> (To \<^term>\<open>wr G0 (hkg G0 a2)\<close>) (1, 3, 0, 1, 1, 2, 0, 1);
+  \<^term>\<open>wr G0 (hkg G0 a1)\<close> (To \<^term>\<open>wr G0 (hkg G0 a2)\<close>) (1, 3, 0, 1, 1, 0, 0, 1);
 val _ = rw "an ordinary condition of reflexivity and transitivity, proved by the prover"
   ["b_wp", "b_pstep", "b_pk"] I
   \<^term>\<open>wp G0 a1\<close> (To \<^term>\<open>wp G0 a2\<close>) (1, 1, 0, 1, 0, 0, 0, 1);

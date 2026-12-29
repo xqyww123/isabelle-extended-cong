@@ -191,7 +191,8 @@ satisfy these restrictions:
    relations compared before any argument is visited. So `mults_cong` writes `eqs G x x'`, not
    `eqs G' x x'`.
 3. Every variable of a condition or a relation occurs in the left side or in the conclusion
-   relation; the relation of the position determines the latter.
+   relation; the relation of the position determines the latter
+   ([Variables that the left side lacks](#variables-that-the-left-side-lacks)).
 4. A hypothesis mentions only variables of the left side and results of rewritings written before
    it.
 5. The relation of a rewriting does not mention the rewriting's own `⋀` variables.
@@ -216,8 +217,9 @@ lemma if_eqs: "b = b' ⟹ (b' ⟹ eqs G x x') ⟹ (¬ b' ⟹ eqs G y y') ⟹
 declare if_eqs [cong "eqs G"]
 ```
 
-At a position of `eqs K`, the `then` branch is now simplified assuming `b'`, the `else` branch
-assuming `¬ b'`. At a position of `≡`, HOL's `if_weak_cong` applies as before.
+At a position of `eqs K`, or of a relation that an entailment rule derives from `eqs K`, the `then`
+branch is now simplified assuming `b'`, the `else` branch assuming `¬ b'`. At a position of `≡`, HOL's
+`if_weak_cong` applies as before.
 
 ## The attribute `cong`
 
@@ -267,7 +269,9 @@ simp rule `l R r ≡ True`, with the same conditions. Pure alone has no such com
   conditions of rewrite rules (for `simp` and `auto`, the subgoaler with the solvers of the
   simpset).
 - A variable of `R` that `l` lacks is determined by the relation of the position where the rule is
-  used. With `modeq x y m` registered as `λx y. modeq x y m` (congruence modulo `m`), the rule
+  used, also through an entailment rule: see
+  [Variables that the left side lacks](#variables-that-the-left-side-lacks). With `modeq x y m`
+  registered as `λx y. modeq x y m` (congruence modulo `m`), the rule
   `7 < n ⟹ modeq (fw a) (gw a) n` rewrites `fw a` to `gw a` at a position of modulus 10, and not at
   one of modulus 5.
 - There is no relation rewrite rule if `l` is a schematic variable or if `r` has a variable
@@ -334,9 +338,70 @@ conditional rules and, among these, the fewest steps. The simplifier tries to pr
 on these paths. If all fail, it does not try a more expensive path. For example, a direct rule
 with an unprovable condition can hide a two-step path with two provable conditions.
 
+The simplifier asks about two relations as they are written and with their parameters simplified.
+Each question has its own cheapest paths, and one proved path of either is enough. The relations
+that the entailment rules of a path give are not simplified. With an entailment rule
+`down (Suc k) x y ⟹ same k x y`, `same 3` is concluded from `down (Suc 3)`: a rule of `down (Suc 3)`
+is used at a position of `same 3`, one of `down 4` is not. Nor is a longer path found through a
+relation that its next rule matches only after simplification; declare the composed rule then.
+
 An entailment that holds only for some `x` and `y`, for example on a carrier, cannot be used.
-The configuration option `cong_entailment_trace` prints what the engine stores and what it is
-asked.
+The configuration option `cong_entailment_trace` prints what the engine stores, what it is asked, and
+which premise relations it finds for the relation of a position (see the next section).
+
+### Variables that the left side lacks
+
+The relation of a rewrite rule, or the conclusion relation of an extended congruence rule, can have
+variables or type variables that the left side lacks. For example, the left side of `step` does not
+show `k`:
+
+```isabelle
+lemma weaken [cong entailment]: "down k x y ⟹ same k x y"
+lemma step [simp]: "down k (Suc 0) 0"
+```
+
+At a position of relation `N`, such variables are determined as follows:
+
+1. The rule's relation is matched against `N`. At a position of `down n`, `step` is used with `k = n`.
+2. If this match fails, the rule's relation is matched against the premise relation of each
+   entailment rule that concludes `N`. At a position of `same n`, `weaken` concludes `same n` from
+   `down n`, so `step` is used with `k = n` there too.
+
+Step 2 can give several *instances* of the rule. An instance from an entailment rule without
+conditions comes before one from an entailment rule with conditions; otherwise the one from the later
+declared entailment rule comes first. Declaring an entailment rule again does not change its place;
+delete it first, with `[cong entailment del]`.
+
+- Of a rewrite rule, the first instance is used whose conditions, and those of the entailment, are
+  proved.
+- Of an extended congruence rule, each instance is a candidate (see
+  [Which rule is chosen](#which-rule-is-chosen)).
+
+This has limits:
+
+- Only one entailment rule is used, not a path of several. With entailment rules from `a` to `b` and
+  from `b` to `c`, declare the one from `a` to `c` too.
+- `N` must determine the whole premise relation. With `subgrp H G ⟹ ru1 H x y ⟹ ru2 G x y`, a rule
+  of `ru1 ?H` is not used at `ru2 K`: nothing tells `H`.
+- The match takes the relations as they are written. Only entailment rules are kept with their
+  parameters simplified. The relation of a position is as the congruence rule above it states it. So
+  write parameters as the simplifier leaves them, in the relation of a rule and in the relations of a
+  congruence rule's rewritings.
+  - With an entailment rule `down k 1 x y ⟹ same k x y`, a rule of `down k (Suc 0)` is used at
+    `same n`, one of `down k 1` is not.
+  - A congruence rule with the rewriting `same (k + 1) x x'` puts its argument at `same (n + 1)`,
+    where a rule of `same (Suc k)` is not used. With `same (Suc k) x x'` in the congruence rule it is.
+  - A parameter that the left side shows has its value from the term. The rule is used only if the
+    relation matched has this value in the same writing.
+
+Two other forms of the rule do not need this match:
+
+- `step[where k = n]` fixes the parameter. The rule is used wherever `down n` entails the relation of
+  the position, through any number of entailment rules
+  ([Entailments between relations](#entailments-between-relations) says how the two are compared).
+  Where a congruence rule changes the parameter, as under binders, each depth needs its own `where`.
+- `weaken[OF step]` is a rule of `same k` itself, used at every position of `same`, whatever its
+  parameter. This does not help in the second case above: `H` then occurs only in the condition.
 
 ## At a node
 
@@ -349,9 +414,10 @@ After simplifying the arguments it rewrites the node with rules whose relation e
 A rule is a *candidate* when its left side matches the term and its conclusion relation *reaches*
 `N`. That is, the conclusion relation is `≡`, has the same normal form as `N`, or has a path to
 `N` whose conditions the simplifier can prove. Matching is one way: it never instantiates the
-term's own schematic variables. A candidate is *usable* when its conditions are proved, and so
-are the conditions of the reflexivity theorems and transitivity rules of the relations of its
-rewritings.
+term's own schematic variables. A rule can give several candidates: its instances at `N`
+([Variables that the left side lacks](#variables-that-the-left-side-lacks)). A candidate is *usable*
+when its conditions are proved, and so are the conditions of the reflexivity theorems and
+transitivity rules of the relations of its rewritings.
 
 For this comparison, the simplifier takes the transitive closure of the proved entailments among
 `N` and the candidates' conclusion relations that reach `N`. Thus if `A` entails `B` and `B`
@@ -363,7 +429,7 @@ candidates, the simplifier
 2. of the rest, leaves out each one whose left side is less specific than another's (a left side
    is more specific than another when it is an instance of it and not the other way round; types
    count);
-3. takes the last declared of what remains.
+3. takes the last declared of what remains, and of several instances of one rule the first.
 
 So with a rule for `mults ?G x y`, then one for `mults K x y`, then another for `mults ?G x y`, the
 term `mults K a b` gets the rule for `K`, and `mults H a b` gets the last one. If a later rule needs
@@ -390,15 +456,15 @@ Simprocs and congruence procedures make steps of `≡` only. After a step, the n
 simplified at `N` again, with a new choice. Each step counts as one step of `Simp_Steps`, the step
 counter of the feature `generic_mksimps`, so its bound on the number of steps applies too.
 
-Its bound on the work of the simplifier (`Simp_Visits`) applies as well; the README of
-`generic_mksimps` says what counts, under "A bound on the work of the simplifier". Two more things
-count here, each by its size, the number of its nodes:
+The bound of `generic_mksimps` on the work of the simplifier (`Simp_Visits`) applies as well; the
+README there says what counts, under "A bound on the work of the simplifier". Two more things count
+here, each by its size, the number of its constants, variables and abstractions:
 
-- a condition of an extended congruence rule, an entailment rule, a reflexivity theorem or a
-  transitivity rule, when the simplifier tries to prove it, and again if the prover tries it (see
-  [Conditions](#conditions)), since that is a call of the simplifier;
-- a relation, when its reflexivity theorem and transitivity rule are looked up, and again when its
-  normal form is made.
+- a condition, each time the simplifier tries to prove it by the steps under
+  [Conditions](#conditions), and again if the prover tries it, since that is a call of the simplifier;
+- a relation, when its reflexivity theorem and transitivity rule are looked up, again when its normal
+  form is made, and when it is looked up as the premise relation of an entailment rule that concludes
+  the relation of a position ([Variables that the left side lacks](#variables-that-the-left-side-lacks)).
 
 An answer that is reused does not count. A rewriting of an extended rule is no call, unlike a
 premise of an ordinary congruence rule: its argument is simplified within the call at hand, so its
@@ -534,8 +600,9 @@ reflexivity theorems and transitivity rules:
 
 1. For `⋀x y. A x y ⟹ B x y` (or `⋀x y. A y x ⟹ B y x`), the simplifier first checks whether
    `A` entails `B`, provided each is a registered relation or `≡` and neither mentions `x` or `y`.
-   If paths are found but their conditions cannot be proved, the check fails without trying
-   another method. If no path is found, the next step is tried.
+   If paths are found, for the relations as written or with their parameters simplified, but their
+   conditions cannot be proved, the check fails without trying another method. If no path is found,
+   the next step is tried.
 2. The first condition solver that accepts it (by decreasing priority, then by name) proves it, by
    its `solve`, or by the prover if it has none. `solve` gets the condition and gives a theorem
    that states it, or `NONE`; a theorem that states something else is not used. If `solve` fails,
@@ -589,10 +656,17 @@ setup ‹
     respect the relation of the position.
 - **Parameters fixed by the position.** At modulus 5 the simplifier tries the `modeq` rule above
   with `n = 5`, so `7 < n` fails. It does not try `n = 10`, even though congruence modulo 10
-  entails congruence modulo 5.
+  entails congruence modulo 5: where the rule's relation matches that of the position, no entailment
+  rule is asked for other values.
 - **Rules must be complete.** What the chosen rule does not rewrite is frozen there. If the
   conclusion relation of one usable candidate entails that of another but not conversely, the
   first is left out even if it rewrites more arguments or gives more hypotheses.
+- **Rules of stronger relations.** An extended rule of `S` is used at a position of a weaker relation
+  `W` too, where an entailment leads from `S` to `W`. It then takes the node like any chosen rule: an
+  argument that it freezes is not simplified there, although the simplifier would visit it without
+  this rule. Of several usable instances of the rule whose relations do not entail each other, the
+  first is used, so another entailment rule into `W` can change the result. To decide it yourself,
+  declare a rule that concludes `W`: where it is usable it is chosen, unless `W` entails `S` as well.
 - **Left sides as simplified.** If a rule's own rewriting changes an argument that its left side
   reads, so that the left side no longer matches, the node goes on as the simplifier would on the
   changed term, without that rule. Write left sides as the terms look after simplification.
@@ -605,14 +679,16 @@ setup ‹
   about it normally lets the rule start again with the new value. An earlier rewriting under a
   hypothesis about a value that has since changed can prevent that restart.
 - **Recursive equations.** A rule that enters the branches of `If` or `case` can keep unfolding
-  a recursive simp equation, as declaring `if_cong` can. See [Loops](#loops) for what is detected.
+  a recursive simp equation, as declaring `if_cong` can. This holds at the positions of weaker
+  relations too. See [Loops](#loops) for what is detected.
 - **Time.** The simplifier checks the conditions of the chosen rule even when nothing below
   changes. It may also check conditions of candidates that it does not choose. Within a call,
   applications of the same rule at the same types share the type instantiation. A
   membership condition left to the prover costs much more than a condition solver that does one
-  step. Parameters of relations are simplified in order to choose. Hypotheses that mention whole
-  nested subterms make the time grow at least quadratically with the depth, as without this
-  package. At every occurrence of a head that has an extended rule concluding `≡` (such as `eqs`,
+  step. Parameters of relations are simplified in order to choose, where the relations as written do
+  not decide. A rewrite rule with several instances proves its conditions once for each instance in
+  which they differ. Hypotheses that mention whole nested subterms make the time grow at least
+  quadratically with the depth, as without this package. At every occurrence of a head that has an extended rule concluding `≡` (such as `eqs`,
   or `∈` above), the simplifier makes a choice, also at positions of `≡`. Without relations and
   extended rules, a call costs a small constant more.
 - **Not done.** Relations that are reflexive or transitive only under conditions on the related

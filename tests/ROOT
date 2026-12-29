@@ -35,7 +35,8 @@ session Extended_Cong_Test_Pure in "pure" = Pure +
 session Extended_Cong_Test in "hol" = HOL +
   description "
     Checks of extended_cong on HOL: the examples of the design, the choice of one rule at a
-    node, strength and its transitive completion, the order of declaration across contexts and
+    node, strength and its transitive completion, rules whose parameters the relation of the
+    position determines through an entailment, the order of declaration across contexts and
     theory merges, a node that changes an argument its choice reads, the walk order, marks of
     simplified subterms and frozen arguments moved by a step, sorting by AC rules, the caches of
     choices and of conditions, conditions shaped as entailments, nested workloads, the texts of
@@ -123,3 +124,4 @@ session Extended_Cong_Test in "hol" = HOL +
     Extended_Cong_Test_Transitivity_Rules
     Extended_Cong_Test_Rule_Kind
     Extended_Cong_Test_Symmetry_Modulus
+    Extended_Cong_Test_Position_Parameters

@@ -1,5 +1,6 @@
 (* An entailment rule included from a bundle is used as one declared in the theory; without the
-   bundle the condition is not proved.  print_simpset lists the stored entailment rules in a
+   bundle no rule connects the shapes of the two relations, so the engine is not asked and the
+   condition is not proved.  print_simpset lists the stored entailment rules in a
    section of its own, only when there is one.  Any failing check fails the build. *)
 
 theory Extended_Cong_Test_Entailment_Bundle
@@ -16,11 +17,11 @@ in
 val _ =
   rewrite "hk2, the entailment rule from a bundle"
     (cfg ["e_one", "b_wr", "b_hk2", "b_step", "b_pk"] NONE) \<^context>
-    \<^term>\<open>wr G0 (hk2 G0 a1)\<close> (To \<^term>\<open>wr G0 (hk2 G0 a2)\<close>) (counts (1, 2, 0, 0, 1, 2, 0, 1));
+    \<^term>\<open>wr G0 (hk2 G0 a1)\<close> (To \<^term>\<open>wr G0 (hk2 G0 a2)\<close>) (counts (1, 2, 0, 0, 1, 0, 0, 1));
 val _ =
   rewrite "hk2 without the bundle of the entailment rule"
     (cfg ["b_wr", "b_hk2", "b_step", "b_pk"] NONE) \<^context>
-    \<^term>\<open>wr G0 (hk2 G0 a1)\<close> Same (counts (4, 1, 1, 0, 1, 2, 1, 0));
+    \<^term>\<open>wr G0 (hk2 G0 a1)\<close> Same (counts (4, 1, 1, 0, 0, 0, 1, 0));
 end
 \<close>
 

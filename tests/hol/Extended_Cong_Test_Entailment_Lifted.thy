@@ -26,12 +26,12 @@ in
 
 val _ = rw "a path whose condition has the entailment shape, pk G0 provable"
   ["b_wl", "b_hl", "b_lstep", "b_pk"]
-  \<^term>\<open>wl G0 (hl G0 [a1])\<close> (To \<^term>\<open>wl G0 (hl G0 [a2])\<close>) (1, 2, 0, 0, 2, 4, 0, 1);
+  \<^term>\<open>wl G0 (hl G0 [a1])\<close> (To \<^term>\<open>wl G0 (hl G0 [a2])\<close>) (1, 2, 0, 0, 2, 2, 0, 1);
 val _ = rw "the same, pk G0 not provable" ["b_wl", "b_hl", "b_lstep"]
   \<^term>\<open>wl G0 (hl G0 [a1])\<close> Same (2, 2, 2, 0, 2, 4, 0, 1);
 val _ = rw "a rewrite rule of rl (rk1 G0) at a position of rl (rk G0), pk G0 provable"
   ["b_wl", "b_lstep0", "b_pk"]
-  \<^term>\<open>wl G0 [a1]\<close> (To \<^term>\<open>wl G0 [a2]\<close>) (1, 2, 0, 0, 2, 4, 0, 1);
+  \<^term>\<open>wl G0 [a1]\<close> (To \<^term>\<open>wl G0 [a2]\<close>) (1, 2, 0, 0, 2, 2, 0, 1);
 val _ = rw "the same, pk G0 not provable" ["b_wl", "b_lstep0"]
   \<^term>\<open>wl G0 [a1]\<close> Same (2, 2, 2, 0, 2, 4, 0, 1);
 

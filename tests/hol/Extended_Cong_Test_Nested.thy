@@ -1267,11 +1267,11 @@ val _ = pair "cjx_X, x walked under hq of y's arrived value" ["cjx_X_rules"]
 val _ = pair "a refused start at a repeated term" ["arrival_pc2"]
   (\<^term>\<open>ru kK (pc2 (atm 931) (atm 933) (atm 935)) z\<close>,
    \<^term>\<open>ru kK (pc2 (atm 931) (atm 934) (atm 935)) z\<close>, NONE,
-   "visits=128 differences=1 selections=6 reselections=2 applications=3 instances=3 \
+   "visits=126 differences=1 selections=6 reselections=2 applications=3 instances=3 \
    \combinations=0 restarts=0 refused_starts=1 weakened_marks=1 simp_calls=1")
   (\<^term>\<open>ru kK (pc2 (atm 932) (atm 933) (atm 935)) z\<close>,
    \<^term>\<open>ru kK (pc2 (atm 932) (atm 934) (atm 935)) z\<close>, NONE,
-   "visits=128 differences=1 selections=6 reselections=2 applications=3 instances=3 \
+   "visits=126 differences=1 selections=6 reselections=2 applications=3 instances=3 \
    \combinations=0 restarts=0 refused_starts=1 weakened_marks=1 simp_calls=1");
 
 val _ = pair "a later rule walks a read argument at another relation" ["arrival_h5"]
@@ -1279,7 +1279,7 @@ val _ = pair "a later rule walks a read argument at another relation" ["arrival_
    "visits=59 differences=1 selections=6 reselections=2 applications=3 instances=2 \
    \combinations=0 restarts=0 refused_starts=0 weakened_marks=0 simp_calls=1")
   (\<^term>\<open>ru kK (h5 kK (atm 81)) z\<close>, \<^term>\<open>ru kK (h5 kK (atm 83)) z\<close>, NONE,
-   "visits=45 differences=0 selections=5 reselections=1 applications=2 instances=2 \
+   "visits=43 differences=0 selections=5 reselections=1 applications=2 instances=2 \
    \combinations=0 restarts=0 refused_starts=0 weakened_marks=0 simp_calls=1");
 
 end

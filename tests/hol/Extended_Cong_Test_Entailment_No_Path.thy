@@ -1,9 +1,13 @@
 (* A condition shaped as an entailment for which the engine has no path, from rk1 G0 to rk G0:
-   the condition goes on to the slot and the prover.  Any failing check fails the build. *)
+   the only entailment rule from an rk1 to an rk is for the parameter G1, so the engine is asked
+   and finds none; the condition goes on to the slot and the prover.  Any failing check fails the
+   build. *)
 
 theory Extended_Cong_Test_Entailment_No_Path
   imports Extended_Cong_Test_Entailment_Base
 begin
+
+declare rk1_rk [where G = G1, cong entailment]
 
 ML \<open>
 local

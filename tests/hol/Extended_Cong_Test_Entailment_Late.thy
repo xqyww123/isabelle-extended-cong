@@ -21,7 +21,7 @@ ML \<open>
   Entailment_Test.rewrite "after rq G is registered and the entailment rule declared: hq"
     (Entailment_Test.cfg ["b_wr", "b_step"] NONE) \<^context>
     \<^term>\<open>wr G0 (hq G0 a1)\<close> (Entailment_Test.To \<^term>\<open>wr G0 (hq G0 a2)\<close>)
-    (Entailment_Test.counts (1, 1, 0, 0, 1, 2, 0, 0))
+    (Entailment_Test.counts (1, 1, 0, 0, 1, 0, 0, 0))
 \<close>
 
 end

@@ -28,24 +28,25 @@ bundle mark_moved_out = gmark_R2 [cong "eqs kK"] gmark_R1 [cong "eqs kK"]
 
 section \<open>A negative answer under a hypothesis that rewrites a relation's parameter\<close>
 
-text \<open>Under the hypothesis \<^term>\<open>hS2 = hS3\<close> of \<open>khs_rule\<close>, the relation \<open>eqs hS2\<close> of \<open>cvh_P\<close>
-  is rewritten to \<open>eqs hS3\<close>, which does not reach \<open>apx\<close>.\<close>
+text \<open>The relation \<open>eqs hS4\<close> of \<open>cvh_P\<close> has the normal form \<open>eqs hS2\<close>, which entails \<open>apx\<close>.  Under
+  the hypothesis \<open>hS2 = hS3\<close> of \<open>khs_rule\<close> it is \<open>eqs hS3\<close>, which does not.\<close>
 
 definition hS3 :: mstr where "hS3 = hS2"
+definition hS4 :: mstr where "hS4 = hS2"
 definition cvh :: "int \<Rightarrow> int \<Rightarrow> int" where "cvh x y = 0"
 definition khs :: "int \<Rightarrow> int" where "khs x = x"
 
 lemma cvh_Q: "(hq x \<Longrightarrow> apx y y') \<Longrightarrow> eqs gS2 (cvh x y) (cvh x y')"
-  and cvh_P: "(hp x \<Longrightarrow> apx y y') \<Longrightarrow> eqs hS2 (cvh x y) (cvh x y')"
+  and cvh_P: "(hp x \<Longrightarrow> apx y y') \<Longrightarrow> eqs hS4 (cvh x y) (cvh x y')"
   and khs_rule: "(hS2 = hS3 \<Longrightarrow> apx x x') \<Longrightarrow> apx (khs x) (khs x')"
   and khs_step: "khs x = x"
   and cvh_a: "hp (atm 765) \<Longrightarrow> apx (atm 766) (atm 767)"
   by (simp_all add: cvh_def khs_def hS3_def atm_def eqs_def apx_def)
 
-bundle mark_negative_answer = cvh_Q [cong "eqs gS2"] cvh_P [cong "eqs hS2"] khs_rule [cong "apx"]
-  khs_step [simp] cvh_a [simp]
-bundle mark_nothing_chosen = cvh_P [cong "eqs hS2"] khs_rule [cong "apx"] khs_step [simp]
-  cvh_a [simp]
+bundle mark_negative_answer = cvh_Q [cong "eqs gS2"] cvh_P [cong "eqs hS4"] khs_rule [cong "apx"]
+  khs_step [simp] cvh_a [simp] hS4_def [simp]
+bundle mark_nothing_chosen = cvh_P [cong "eqs hS4"] khs_rule [cong "apx"] khs_step [simp]
+  cvh_a [simp] hS4_def [simp]
 
 
 section \<open>The answers of a choice come from candidates that are not chosen\<close>

@@ -44,28 +44,28 @@ in
 
 (*the entailment step proves the condition*)
 val _ = rw "hk2, the path's condition provable" ["b_wr", "b_hk2", "b_step", "b_pk"]
-  \<^term>\<open>wr G0 (hk2 G0 a1)\<close> (To \<^term>\<open>wr G0 (hk2 G0 a2)\<close>) (1, 2, 0, 0, 1, 2, 0, 1);
+  \<^term>\<open>wr G0 (hk2 G0 a1)\<close> (To \<^term>\<open>wr G0 (hk2 G0 a2)\<close>) (1, 2, 0, 0, 1, 0, 0, 1);
 val _ = rw "the same with the relation's own cong rule" ["b_wr", "b_rk", "b_hk2", "b_step", "b_pk"]
-  \<^term>\<open>wr G0 (hk2 G0 a1)\<close> (To \<^term>\<open>wr G0 (hk2 G0 a2)\<close>) (1, 2, 0, 0, 1, 2, 0, 1);
+  \<^term>\<open>wr G0 (hk2 G0 a1)\<close> (To \<^term>\<open>wr G0 (hk2 G0 a2)\<close>) (1, 2, 0, 0, 1, 0, 0, 1);
 val _ = rw' "the same without the observer" ["b_wr", "b_hk2", "b_step", "b_pk"] false I
-  \<^term>\<open>wr G0 (hk2 G0 a1)\<close> (To \<^term>\<open>wr G0 (hk2 G0 a2)\<close>) (1, 2, 0, 0, 1, 2, 0, 0);
+  \<^term>\<open>wr G0 (hk2 G0 a1)\<close> (To \<^term>\<open>wr G0 (hk2 G0 a2)\<close>) (1, 2, 0, 0, 1, 0, 0, 0);
 val _ = rw "hk2 with the subscript fst (G0, G1): normal forms" ["b_wr", "b_hk2", "b_step", "b_pk"]
   \<^term>\<open>wr G0 (hk2 (fst (G0, G1)) a1)\<close> (To \<^term>\<open>wr G0 (hk2 (fst (G0, G1)) a2)\<close>)
-  (1, 2, 0, 0, 1, 4, 0, 1);
+  (1, 2, 0, 0, 2, 2, 0, 1);
 val _ = rw "hke: the condition from the Pure equality" ["b_wr", "b_hke", "b_step"]
   \<^term>\<open>wr G0 (hke G0 a1)\<close> (To \<^term>\<open>wr G0 (hke G0 a2)\<close>) (1, 1, 0, 0, 0, 0, 0, 0);
 val _ = rw "hks: the same relation twice" ["b_wr", "b_hks", "b_step"]
   \<^term>\<open>wr G0 (hks G0 a1)\<close> (To \<^term>\<open>wr G0 (hks G0 a2)\<close>) (1, 1, 0, 0, 0, 0, 0, 0);
 val _ = rw "hkn: two relations with one normal form" ["b_wr", "b_hkn", "b_step"]
   \<^term>\<open>wr G0 (hkn G0 G1 a1)\<close> (To \<^term>\<open>wr G0 (hkn G0 G1 a2)\<close>)
-  (1, 1, 0, 0, 0, 2, 0, 0);
+  (1, 1, 0, 0, 1, 2, 0, 0);
 
 (*the two bound variables in the other order*)
 val _ = rw "hk3, the bound variables in the other order, without the relation's own cong rule"
   ["b_wr", "b_hk3", "b_step", "b_pk"]
-  \<^term>\<open>wr G0 (hk3 G0 a1)\<close> (To \<^term>\<open>wr G0 (hk3 G0 a2)\<close>) (1, 2, 0, 0, 1, 2, 0, 1);
+  \<^term>\<open>wr G0 (hk3 G0 a1)\<close> (To \<^term>\<open>wr G0 (hk3 G0 a2)\<close>) (1, 2, 0, 0, 1, 0, 0, 1);
 val _ = rw "hk3, with the relation's own cong rule" ["b_wr", "b_rk", "b_hk3", "b_step", "b_pk"]
-  \<^term>\<open>wr G0 (hk3 G0 a1)\<close> (To \<^term>\<open>wr G0 (hk3 G0 a2)\<close>) (1, 2, 0, 0, 1, 2, 0, 1);
+  \<^term>\<open>wr G0 (hk3 G0 a1)\<close> (To \<^term>\<open>wr G0 (hk3 G0 a2)\<close>) (1, 2, 0, 0, 1, 0, 0, 1);
 val _ = rw "hke3: from the Pure equality, in the other order" ["b_wr", "b_hke3", "b_step"]
   \<^term>\<open>wr G0 (hke3 G0 a1)\<close> (To \<^term>\<open>wr G0 (hke3 G0 a2)\<close>) (1, 1, 0, 0, 0, 0, 0, 0);
 val _ = rw "hkm: the two statements in different orders are no entailment"
@@ -95,7 +95,7 @@ val _ = tac "the same, with an item that accepts such conditions and proves none
 (*an item of the slot hands back a premise of the entailment shape*)
 val _ = rw' "hki with the item that hands back the entailment" ["b_wr", "b_hki", "b_step", "b_pk"]
   true with_ent_item
-  \<^term>\<open>wr G0 (hki G0 a1)\<close> (To \<^term>\<open>wr G0 (hki G0 a2)\<close>) (1, 3, 0, 0, 1, 2, 0, 2);
+  \<^term>\<open>wr G0 (hki G0 a1)\<close> (To \<^term>\<open>wr G0 (hki G0 a2)\<close>) (1, 3, 0, 0, 1, 0, 0, 2);
 val _ = rw "hki without the item" ["b_wr", "b_hki", "b_step", "b_pk"]
   \<^term>\<open>wr G0 (hki G0 a1)\<close> Same (2, 1, 1, 0, 0, 0, 0, 1);
 
@@ -103,7 +103,7 @@ val _ = rw "hki without the item" ["b_wr", "b_hki", "b_step", "b_pk"]
 val _ = rw "hk2 around hk, whose rule concludes rk1 G0 at a position of rk G0"
   ["b_wr", "b_hk2", "b_hk", "b_step1", "b_pk"]
   \<^term>\<open>wr G0 (hk2 G0 (hk G0 a1))\<close> (To \<^term>\<open>wr G0 (hk2 G0 (hk G0 a2))\<close>)
-  (1, 2, 0, 0, 1, 2, 0, 1);
+  (1, 2, 0, 0, 1, 0, 0, 1);
 
 end
 \<close>

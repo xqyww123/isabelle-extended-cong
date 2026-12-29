@@ -1,7 +1,9 @@
 (* The work of the simplifier with extended congruence rules, as structure Simp_Visits of
-   generic_mksimps counts and bounds it.  Beside the visits, the size of each condition proved
-   counts, and that of each relation, when its reflexivity and transitivity are looked up and when
-   it is brought into normal form.  The nodes are counted exactly for conditions of entailment
+   generic_mksimps counts and bounds it.  Beside what counts without extended
+   rules, the size of a condition counts when the simplifier tries to prove it, and that of a
+   relation when its reflexivity and transitivity are looked up, when it is brought into normal
+   form, and when it is looked up as the premise relation of an entailment rule that concludes the
+   relation of a position.  The nodes are counted exactly for conditions of entailment
    rules that double at every level, and for a relation that doubles at every nested rule.  A bound
    ends work within one call of the simplifier: those conditions; a condition solver that leaves a
    premise no smaller than its condition; and a rule with a relation that contains a larger
@@ -30,6 +32,8 @@ lemma nest_ordinary_cong: "x = x' \<Longrightarrow> nest x = nest x'" by simp
 lemma a1_pair: "a1 = pair a2 a2" by (simp add: a1_def pair_def)
 lemma a1_a2: "a1 = a2" by (simp add: a1_def a2_def)
 lemma dbl_cong: "rk (jn G G) x x' \<Longrightarrow> rk G (dbl x) (dbl x')" by (simp (no_asm) add: rk_def)
+lemma dbl_ent: "rk1 (jn G G) x y \<Longrightarrow> rk G x y" by (simp (no_asm) add: rk_def)
+lemma nx_step1: "rk1 (nx G) a1 a2" by (simp (no_asm) add: rk1_def)
 
 bundle b_grow = grow_ent [cong entailment]
 bundle b_grow_ny = grow_ent_ny [cong entailment]
@@ -38,6 +42,8 @@ bundle b_sg = sg_step [simp]
 bundle b_nest = nest_cong [cong "rk G"]
 bundle b_nest_ordinary = nest_ordinary_cong [cong]
 bundle b_dbl = dbl_cong [cong "rk G"]
+bundle b_dbl_ent = dbl_ent [cong entailment]
+bundle b_nx_step1 = nx_step1 [simp]
 
 ML \<open>
 local
@@ -92,19 +98,23 @@ val _ =
     ends_at_bound "two entailment rules" ctxt1 t
   end;
 
-(*dbl (... (dbl a1)), k times dbl.  Nodes: k + 3 of the term, and 2^(i+1) + 5 of the relation of
-  the argument under i times dbl, for i from 0 to k; no normal form of it is made*)
+(*wr G0 (dbl (... (dbl a1))), k times dbl.  Nodes: k + 3 of the term, and 2^(i+1) + 5 of the relation of
+  the argument under i times dbl, for i from 0 to k; no normal form of it is made.  With dbl_ent
+  and nx_step1, at a1 also 2^(k+2) + 5 of the premise relation of dbl_ent*)
 val _ =
   let
-    val ctxt1 = include_bundles ["b_wr", "b_dbl"] ctxt;
     fun nested k = funpow k (fn u => \<^term>\<open>dbl\<close> $ u) \<^term>\<open>a1\<close>;
-    fun nodes k = #1 (nodes_counted ctxt1 (\<^term>\<open>wr G0\<close> $ nested k));
+    fun nodes bundles k =
+      #1 (nodes_counted (include_bundles (["b_wr", "b_dbl"] @ bundles) ctxt)
+        (\<^term>\<open>wr G0\<close> $ nested k));
   in
     check_text "a relation that doubles at every nested extended rule: the nodes counted"
-      "[10, 20, 34, 56]" (ints (map nodes (0 upto 3)))
+      "[10, 20, 34, 56]" (ints (map (nodes []) (0 upto 3)));
+    check_text "the same with the premise relation of an entailment rule: the nodes counted"
+      "[19, 33, 55, 93]" (ints (map (nodes ["b_dbl_ent", "b_nx_step1"]) (0 upto 3)))
   end;
 
-(*a condition solver that leaves pk (nx G) of pk G*)
+(*a condition solver that reduces pk G to pk (nx G)*)
 val _ =
   let
     val solver: Raw_Simplifier.condition_solver =
@@ -126,7 +136,7 @@ val _ =
   ends_at_bound "a relation with a larger instance of the rule's left side"
     (include_bundles ["b_gr", "b_sg"] ctxt) \<^term>\<open>gr (sg a1)\<close>;
 
-(*nest (... (nest a1)), k times nest, with a1 rewritten to pair a2 a2, compared with a1 rewritten to
+(*wr G0 (nest (... (nest a1))), k times nest, with a1 rewritten to pair a2 a2, compared with a1 rewritten to
   a2: 4 visits more, and 2 nodes more, which count once under extended rules, and once more in
   each call that an ordinary congruence rule starts*)
 val _ =

@@ -21,7 +21,7 @@ local
       (expect n) (counts (checks n));
   fun proved_result n = if n = 1 then Same else To u;
   (*the first path proves the entailment at depth 2, for L >= 2*)
-  fun proved n = if n = 1 then (1, 1, 1, 0, 1, 2, 0, 0) else (1, 2, 0, 0, 1, 2, 0, 1);
+  fun proved n = if n = 1 then (1, 1, 1, 0, 1, 2, 0, 0) else (1, 2, 0, 0, 1, 0, 0, 1);
   (*pk G0 fails at each of the depths 2 to L, by one call of the simplifier each*)
   fun unproved n = (n, 2 * n - 1, 2 * n - 1, 0, n, 2 * n, 0, n - 1);
 in

@@ -105,31 +105,31 @@ local
     "engine    eqs gD  entails  eqs gB: No_Rule",
     "engine    eqs gD  entails  eqs gC: No_Rule",
     "reach     gA at gB: eqs gB (atm 911) w   ==>   eqs gB (atm 912) w\n      candidates=1, \
-     \attempts=1, taken=1, engine_questions=1, normal_forms=2, condition_proofs=0, \
+     \attempts=1, taken=1, engine_questions=1, normal_forms=0, condition_proofs=0, \
      \condition_failures=0, refl_trans_failures=0, relation_steps=1",
     "reach     gA at gC: eqs gC (atm 911) w   ==>   eqs gC (atm 911) w   (UNCHANGED)\n      \
      \candidates=1, attempts=1, taken=1, engine_questions=1, normal_forms=2, condition_proofs=0, \
      \condition_failures=0, refl_trans_failures=0, relation_steps=0",
     "reach     gA at gD: eqs gD (atm 911) w   ==>   eqs gD (atm 912) w\n      candidates=1, \
-     \attempts=1, taken=1, engine_questions=1, normal_forms=2, condition_proofs=0, \
+     \attempts=1, taken=1, engine_questions=1, normal_forms=0, condition_proofs=0, \
      \condition_failures=0, refl_trans_failures=0, relation_steps=1",
     "reach     gB at gA: eqs gA (atm 921) w   ==>   eqs gA (atm 921) w   (UNCHANGED)\n      \
      \candidates=1, attempts=1, taken=1, engine_questions=1, normal_forms=2, condition_proofs=0, \
      \condition_failures=0, refl_trans_failures=0, relation_steps=0",
     "reach     gB at gC: eqs gC (atm 921) w   ==>   eqs gC (atm 922) w\n      candidates=1, \
-     \attempts=1, taken=1, engine_questions=1, normal_forms=2, condition_proofs=0, \
+     \attempts=1, taken=1, engine_questions=1, normal_forms=0, condition_proofs=0, \
      \condition_failures=0, refl_trans_failures=0, relation_steps=1",
     "reach     gB at gD: eqs gD (atm 921) w   ==>   eqs gD (atm 922) w\n      candidates=1, \
-     \attempts=1, taken=1, engine_questions=1, normal_forms=2, condition_proofs=0, \
+     \attempts=1, taken=1, engine_questions=1, normal_forms=0, condition_proofs=0, \
      \condition_failures=0, refl_trans_failures=0, relation_steps=1",
     "reach     gC at gA: eqs gA (atm 931) w   ==>   eqs gA (atm 932) w\n      candidates=1, \
-     \attempts=1, taken=1, engine_questions=1, normal_forms=2, condition_proofs=0, \
+     \attempts=1, taken=1, engine_questions=1, normal_forms=0, condition_proofs=0, \
      \condition_failures=0, refl_trans_failures=0, relation_steps=1",
     "reach     gC at gB: eqs gB (atm 931) w   ==>   eqs gB (atm 931) w   (UNCHANGED)\n      \
      \candidates=1, attempts=1, taken=1, engine_questions=1, normal_forms=2, condition_proofs=0, \
      \condition_failures=0, refl_trans_failures=0, relation_steps=0",
     "reach     gC at gD: eqs gD (atm 931) w   ==>   eqs gD (atm 932) w\n      candidates=1, \
-     \attempts=1, taken=1, engine_questions=1, normal_forms=2, condition_proofs=0, \
+     \attempts=1, taken=1, engine_questions=1, normal_forms=0, condition_proofs=0, \
      \condition_failures=0, refl_trans_failures=0, relation_steps=1",
     "reach     gD at gA: eqs gA (atm 941) w   ==>   eqs gA (atm 941) w   (UNCHANGED)\n      \
      \candidates=1, attempts=1, taken=1, engine_questions=1, normal_forms=2, condition_proofs=0, \
@@ -141,28 +141,28 @@ local
      \candidates=1, attempts=1, taken=1, engine_questions=1, normal_forms=2, condition_proofs=0, \
      \condition_failures=0, refl_trans_failures=0, relation_steps=0",
     "reach     idm gA at gA: eqs gA (atm 991) w   ==>   eqs gA (atm 992) w\n      candidates=1, \
-     \attempts=1, taken=1, engine_questions=0, normal_forms=2, condition_proofs=0, \
+     \attempts=1, taken=1, engine_questions=1, normal_forms=2, condition_proofs=0, \
      \condition_failures=0, refl_trans_failures=0, relation_steps=1",
     "reach     idm gA at gB: eqs gB (atm 991) w   ==>   eqs gB (atm 992) w\n      candidates=1, \
-     \attempts=1, taken=1, engine_questions=1, normal_forms=2, condition_proofs=0, \
+     \attempts=1, taken=1, engine_questions=2, normal_forms=2, condition_proofs=0, \
      \condition_failures=0, refl_trans_failures=0, relation_steps=1",
     "reach     idm gA at gC: eqs gC (atm 991) w   ==>   eqs gC (atm 991) w   (UNCHANGED)\n      \
-     \candidates=1, attempts=1, taken=1, engine_questions=1, normal_forms=2, condition_proofs=0, \
+     \candidates=1, attempts=1, taken=1, engine_questions=2, normal_forms=2, condition_proofs=0, \
      \condition_failures=0, refl_trans_failures=0, relation_steps=0",
     "reach     idm gA at gD: eqs gD (atm 991) w   ==>   eqs gD (atm 992) w\n      candidates=1, \
-     \attempts=1, taken=1, engine_questions=1, normal_forms=2, condition_proofs=0, \
+     \attempts=1, taken=1, engine_questions=2, normal_forms=2, condition_proofs=0, \
      \condition_failures=0, refl_trans_failures=0, relation_steps=1",
     "node      n_A: eqs gD (node3 (atm 951) (atm 951) (atm 951)) w   ==>   eqs gD (node3 (atm 952) \
      \(atm 951) (atm 951)) w\n      candidates=2, attempts=2, taken=2, engine_questions=1, \
-     \normal_forms=2, condition_proofs=0, condition_failures=0, refl_trans_failures=0, \
+     \normal_forms=0, condition_proofs=0, condition_failures=0, refl_trans_failures=0, \
      \relation_steps=1",
     "node      n_B: eqs gD (node3 (atm 951) (atm 951) (atm 951)) w   ==>   eqs gD (node3 (atm 951) \
      \(atm 952) (atm 951)) w\n      candidates=2, attempts=2, taken=2, engine_questions=1, \
-     \normal_forms=2, condition_proofs=0, condition_failures=0, refl_trans_failures=0, \
+     \normal_forms=0, condition_proofs=0, condition_failures=0, refl_trans_failures=0, \
      \relation_steps=1",
     "node      n_C: eqs gD (node3 (atm 951) (atm 951) (atm 951)) w   ==>   eqs gD (node3 (atm 951) \
      \(atm 951) (atm 952)) w\n      candidates=2, attempts=2, taken=2, engine_questions=1, \
-     \normal_forms=2, condition_proofs=0, condition_failures=0, refl_trans_failures=0, \
+     \normal_forms=0, condition_proofs=0, condition_failures=0, refl_trans_failures=0, \
      \relation_steps=1",
     "node      n_AB: eqs gD (node3 (atm 951) (atm 951) (atm 951)) w   ==>   eqs gD (node3 (atm \
      \951) (atm 952) (atm 951)) w\n      candidates=3, attempts=2, taken=2, engine_questions=6, \
