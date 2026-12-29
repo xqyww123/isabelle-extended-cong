@@ -272,12 +272,14 @@ simp rule `l R r ≡ True`, with the same conditions. Pure alone has no such com
   one of modulus 5.
 - There is no relation rewrite rule if `l` is a schematic variable or if `r` has a variable
   absent from `l`, the conditions and `R`. The prover can instantiate a variable of `r` that
-  occurs in a condition.
+  occurs in a condition. Nor is there one if `l` and `r` are equal.
 - Permutative rules are used for ordered rewriting, as rules of `≡`.
 - A simpset takes no rule that one of its own conditions gives already, such as those of
   `l R r ⟹ l R r` (`generic_mksimps`, "Rules that a simpset leaves out"). `simp flip:` tests the
   turned rules.
-- In HOL, the parts of `a R b ∧ c R d`, and of `∀` and `⟶`, become rules too.
+- In HOL, the parts of `a R b ∧ c R d`, and of `∀` and `⟶`, become rules too. A bounded
+  `∀x∈S. l R r` gives only the ordinary rule `x ∈ S ⟹ l R r ≡ True`. It gives no rule of `R` as a
+  premise, and as a `[simp]` theorem only if it is declared before the registration (next item).
 - In HOL, registration recovers earlier `[simp]` statements from their companion rules by turning
   `l R r ≡ True` back into `l R r`. This does not happen in Pure alone or across a theory merge:
   a `[simp]` theorem from one parent and the registration from another are not combined.
@@ -303,8 +305,7 @@ round by the symmetry rule of `R`, if there is one. These are the cases in which
 equation is turned round: `l` a constant while `r` is not, `l` occurring in `r` or in a condition,
 and so on. The turned statement is used only if `reorient` accepts it. In HOL the companion rule
 `l R r ≡ True` is kept. The turned rule may make a cycle with a declared rule of the opposite
-direction; the simplifier's loop detection then leaves the least term of the cycle (without it,
-with `simp_loop_detection = false`, the cycle does not end). A `[simp]` rule is never turned round
+direction, which does not end by itself; see [Loops](#loops). A `[simp]` rule is never turned round
 automatically.
 
 ## Entailments between relations
@@ -402,25 +403,44 @@ together never fails, and nothing is undone: there is no backtracking.
 
 ### Loops
 
-The loop detection of `generic_mksimps` is on by default (`simp_loop_detection`). Here the
-relation of the position also matters. Rewriting a term at `eqs G` and then at `≡` does not by
-itself make a loop. Suppose a rule or simproc rewrites `t`. While simplifying the result in
-this call, the simplifier detects a loop if it is about to rewrite `t` again at the same relation
-under the same simpset. The two steps need not use the same rule. The check compares terms after
-η-contraction and does not count β-reduction as a step.
+The option `simp_loop_detection` of `generic_mksimps` (its README, "Loop detection") says what the
+simplifier does where its rewriting repeats itself: nothing (`"none"`, the default), leave the loop and
+go on (`"skip"`), or raise the exception `LOOP` (`"error"`).
+
+Suppose a rule rewrites `t`. While simplifying the result in this call, the simplifier detects a loop if
+it is about to make the same step at `t` again, under the same simpset and with no λ entered since, and
+no simproc and no congruence procedure has given a rule since it began to look for the rule of the
+earlier step. The check compares terms after η-contraction, names of bound variables included, and does
+not count β-reduction as a step. Three more things have to be the same here:
+
+- The relation of the position. Rewriting a term at `eqs G` and then at `≡` does not by itself make a
+  loop.
+- What is known of the subterms. A subterm simplified under a premise of a congruence rule may count as
+  simplified where that premise is not assumed, so the second round can end where the first went on.
+- What the simplifier has kept of this simplification for reuse: proved conditions, entailments between
+  relations, the rule chosen at a node. With more of these, the next round can go another way. So a loop
+  in which something new was kept is detected one round later. A loop is not detected if every round
+  chooses the rules of two nodes whose read arguments (see [The walk order](#the-walk-order)) differ only
+  in the names of bound variables: each choice replaces the other.
+
+What the README of `generic_mksimps` assumes there of the functions given to the simplifier is assumed
+of condition solvers too.
+
+With `"skip"`:
 
 - At one position, the simplifier leaves the least term of the cycle in the simpset's term order.
   It warns at most once per call if the caller's context is visible. The warning lists the steps
   at that position, not the rewrites of their subterms. With tracing on, each detection is traced.
 - If the term recurs inside its own result, simplification fails with an error. In a run bounded
   by `Simp_Steps.limited`, the result is `NONE`; a bound on the calls alone leaves the error.
-- A term that keeps growing need never repeat. The check also does not compare steps across
-  separate calls, for example one made to prove a condition and the call that asked for it.
 
-A later rewrite can move a term left in a cycle to a position with a different relation. The
-simplifier can then rewrite it there. One exception: a term left while proving a premise of an
-ordinary congruence rule can come back from that separate call as already simplified. A second
-`simp` may then do more.
+A term that keeps growing need never repeat. The check also does not compare steps across separate
+calls, for example one made to prove a condition and the call that asked for it.
+
+With `"skip"`, a later rewrite can move a term left in a cycle to a position with a different
+relation. The simplifier can then rewrite it there. One exception: a term left while proving a
+premise of an ordinary congruence rule can come back from that separate call as already simplified.
+A second `simp` may then do more.
 
 ### The walk order
 

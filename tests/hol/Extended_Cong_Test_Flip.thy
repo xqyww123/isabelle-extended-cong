@@ -139,6 +139,9 @@ val _ = Flip_Equations.check "simp flip: on equations, with relations: as withou
 val _ = check_rules "flipped twice: as flipped once"
   (flip @{thm ca_sa} (flipped @{thm ca_sa})) cs (both (v "sa kK (cb n) (ca (Su n))"));
 
+val _ = check_rules "a statement U t t: no rule of the relation"
+  (flip @{thm sa_refl [of kK "ca Zu"]} ctxt0) cs [("simps", eq_True (v "sa kK (ca Zu) (ca Zu)"))];
+
 end
 \<close>
 
