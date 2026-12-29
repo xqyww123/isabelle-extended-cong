@@ -828,8 +828,8 @@ val Raw_Simplifier.del_condition_solver: string -> Proof.context -> Proof.contex
 val Raw_Simplifier.condition_accepted: Proof.context -> term -> bool
 val Raw_Simplifier.prove_conditions: (Proof.context -> thm -> thm option) -> Proof.context ->
   thm -> thm option
-val Raw_Simplifier.symmetry: Proof.context -> int -> term -> thm option
-val Raw_Simplifier.transitivity: Proof.context -> int -> term -> thm option
+val Raw_Simplifier.symmetry: Proof.context -> int -> cterm -> thm option
+val Raw_Simplifier.transitivity: Proof.context -> int -> cterm -> thm option
 exception Raw_Simplifier.NO_SYMMETRY of term * thm
 val Raw_Simplifier.dest_extended: simpset ->
  {extended_congs: (cong_name * thm list) list,

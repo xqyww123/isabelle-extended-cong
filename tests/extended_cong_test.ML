@@ -371,7 +371,10 @@ fun check_rewrite name conv bound ctxt input expected =
 
 fun relation_of ctxt s =
   let val t = Syntax.read_prop ctxt s
-  in (#1 (the (Cong_Entailment.read_statement ctxt t)), Term.maxidx_of_term t) end;
+  in
+    (Thm.cterm_of ctxt (#1 (the (Cong_Entailment.read_statement ctxt t))),
+      Term.maxidx_of_term t)
+  end;
 
 fun symmetry_of ctxt s =
   let val (U, maxidx) = relation_of ctxt s in Simplifier.symmetry ctxt maxidx U end;

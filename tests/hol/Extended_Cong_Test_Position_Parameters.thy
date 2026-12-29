@@ -156,6 +156,12 @@ lemma ps_s_any: "cp y \<Longrightarrow> ru1 G y y' \<Longrightarrow> ru1 G (ps (
   and pe_apx: "apx x x' \<Longrightarrow> eqs kK y y' \<Longrightarrow> apx (pe x y) (pe x' y')"
   by (simp_all add: ps_def pe_def ru1_def eqs_def apx_def)
 
+text \<open>The left side shares a type variable with the relation, whose parameter it lacks.\<close>
+
+lemma rd_par_elem: "rd (xs :: 'a list) (par (a :: 'a)) (atm 1006)"
+  and qg_rd_elem: "rd (xs :: 'a list) y y' \<Longrightarrow> rd xs (qg (par (a :: 'a)) y) (qg (par a) y')"
+  by (simp_all add: rd_def)
+
 lemma if_ru: "b = b' \<Longrightarrow> (b' \<Longrightarrow> ru G x x') \<Longrightarrow> (\<not> b' \<Longrightarrow> ru G y y') \<Longrightarrow>
     ru G (if b then x else y) (if b' then x' else y')"
   and if_ru1: "b = b' \<Longrightarrow> (b' \<Longrightarrow> ru1 G x x') \<Longrightarrow> (\<not> b' \<Longrightarrow> ru1 G y y') \<Longrightarrow>
@@ -406,6 +412,11 @@ val _ = probe "a schematic parameter of the position is a value"
   (ctxt0 |> entailments @{thms dn_sm} |> add_simps @{thms dn_par})
   (\<^term>\<open>sm\<close> $ k $ \<^term>\<open>atm 1001\<close> $ \<^term>\<open>z :: int\<close>)
   (SOME (\<^term>\<open>sm\<close> $ k $ (\<^term>\<open>par :: nat \<Rightarrow> int\<close> $ k) $ \<^term>\<open>z :: int\<close>)) [];
+(*the match of the relations sets the type variable of the term to itself*)
+val _ = probe "a schematic type variable of the term, in the left sides and in the relation"
+  (ctxt0 |> congs "rd G" @{thms qg_rd_elem} |> add_simps @{thms rd_par_elem})
+  (Logic.varify_global \<^term>\<open>rd (ys :: 'b list) (qg (par (y :: 'b)) (par y)) z\<close>)
+  (SOME (Logic.varify_global \<^term>\<open>rd (ys :: 'b list) (qg (par (y :: 'b)) (atm 1006)) z\<close>)) [];
 val _ =
   let
     val ctxt = ctxt0 |> entailments @{thms dn2_one_sm} |> add_simps @{thms dn2_qj};

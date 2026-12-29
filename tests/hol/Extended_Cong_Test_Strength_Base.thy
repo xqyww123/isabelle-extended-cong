@@ -23,7 +23,7 @@ fun add (log: log) s = log := s :: ! log;
 fun engine log ctxt0 bundles T S =
   let
     val ctxt = Extended_Cong_Test.include_bundles bundles ctxt0;
-    val R = Extended_Cong_Test_HOL.relation;
+    val R = Thm.cterm_of ctxt o Extended_Cong_Test_HOL.relation;
     val answer =
       (case Cong_Entailment.entailed ctxt (R T) (R S) of
         Cong_Entailment.No_Rule => "No_Rule"
