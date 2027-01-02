@@ -13,6 +13,11 @@ begin
 
 declare [[simp_loop_detection = skip]]
 
+text \<open>Below, a simproc has a state, and the premise \<open>lok = lno\<close> spoils the proof of the condition
+  \<open>lok\<close>: \<open>simp_conditions_once\<close> excludes both.\<close>
+
+declare [[simp_conditions_once = false]]
+
 definition la :: int where "la = 0"
 definition lb :: int where "lb = 0"
 definition lc :: int where "lc = 0"

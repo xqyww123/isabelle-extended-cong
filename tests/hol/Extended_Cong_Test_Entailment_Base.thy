@@ -9,6 +9,10 @@ theory Extended_Cong_Test_Entailment_Base
   imports Extended_Cong_Test_Base
 begin
 
+text \<open>The counters of the theories on this one count what extended congruence rules do by themselves.\<close>
+
+declare [[simp_conditions_once = false]]
+
 section \<open>Vocabulary\<close>
 
 typedecl estr

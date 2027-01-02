@@ -11,6 +11,10 @@ theory Extended_Cong_Test_Nested
   imports Extended_Cong_Test_Walk_Order
 begin
 
+text \<open>The counters below count what extended congruence rules do by themselves.\<close>
+
+declare [[simp_conditions_once = false]]
+
 section \<open>Heads\<close>
 
 definition onez :: "int \<Rightarrow> int" where "onez u = 1"

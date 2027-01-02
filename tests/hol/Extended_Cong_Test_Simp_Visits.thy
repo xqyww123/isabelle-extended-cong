@@ -8,7 +8,8 @@
    ends work within one call of the simplifier: those conditions; a condition solver that leaves a
    premise no smaller than its condition; and a rule with a relation that contains a larger
    instance of its own left side.  The nodes that a step adds count once under nested extended
-   rules.  Any failing check fails the build. *)
+   rules.  A simproc called at a position of a relation counts as at a position of \<equiv>.  Any failing
+   check fails the build. *)
 
 theory Extended_Cong_Test_Simp_Visits
   imports Extended_Cong_Test_Entailment_Base
@@ -48,7 +49,8 @@ bundle b_nx_step1 = nx_step1 [simp]
 ML \<open>
 local
   open Extended_Cong_Test;
-  val ctxt = \<^context>;
+  (*without the simprocs of HOL, whose calls would count too*)
+  val ctxt = put_simpset HOL_basic_ss \<^context>;
 
   (*Simplifier.rewrite on t ends at 1000 events, in one call of the simplifier and without a step.
     The time limit only keeps a failing check from going on*)
@@ -155,6 +157,23 @@ val _ =
       (ints (differences ["b_wr", "b_nest"]));
     check_text "nodes added under nested ordinary rules" "[6, 8, 10, 12]"
       (ints (differences ["b_nest_ordinary"]))
+  end;
+
+(*a simproc for a1 that gives nothing: two events more, at \<equiv> and at rk G0*)
+val _ =
+  let
+    val nothing =
+      Simplifier.make_simproc \<^context>
+       {name = "nothing", kind = Simplifier.Simproc, lhss = [\<^term>\<open>a1\<close>],
+        proc = fn _ => fn _ => fn _ => NONE, identifier = []};
+    fun events t ctxt0 =
+      let val (ctxt1, events) = Simp_Visits.meter ctxt0
+      in ignore (Simplifier.rewrite ctxt1 (Thm.cterm_of ctxt1 t)); events () end;
+    val ctxt1 = include_bundles ["b_wr"] ctxt;
+    fun added t = events t (Simplifier.add_proc nothing ctxt1) - events t ctxt1;
+  in
+    check_text "a simproc called at \<equiv> and at a relation: the events added" "[2, 2]"
+      (ints (map added [\<^term>\<open>a1\<close>, \<^term>\<open>wr G0 a1\<close>]))
   end;
 
 end

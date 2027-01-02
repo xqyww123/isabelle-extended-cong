@@ -624,6 +624,12 @@ same assumptions at the same simplification depth. A failed check can be tried a
 different assumptions. Merging two simpsets keeps the condition solvers of both; of two with
 one name, the second simpset's.
 
+The option `simp_conditions_once` of `generic_mksimps` (its README, "Conditions that are proved once")
+does not apply to these checks themselves, but to the conditions that come up when the prover
+simplifies. So a rule whose condition leads back to the same rule by way of the prover ends at once. If
+it leads back through entailment rules or condition solvers alone, `simp_depth_limit` ends it. The
+option assumes of condition solvers what it assumes of simprocs: one with a state needs it off.
+
 A condition solver that accepts the conditions `mmon G`, for a predicate `mmon :: mstr ⇒ bool`,
 and leaves them to the prover:
 
