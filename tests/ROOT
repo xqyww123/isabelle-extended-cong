@@ -125,3 +125,4 @@ session Extended_Cong_Test in "hol" = HOL +
     Extended_Cong_Test_Rule_Kind
     Extended_Cong_Test_Symmetry_Modulus
     Extended_Cong_Test_Position_Parameters
+    Extended_Cong_Test_Simp_Pattern

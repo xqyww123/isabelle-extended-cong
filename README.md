@@ -293,6 +293,21 @@ simp rule `l R r ≡ True`, with the same conditions. Pure alone has no such com
 - `print_simpset` lists the rules of relations under "rules of relations:", not under
   "simplification rules:".
 
+The features of `generic_mksimps` that take simp rules by a pattern (its README, "Simp rules by a
+pattern") see the rules of relations too, in the same lists as the others. Of the two rules that a
+theorem `a R b` gives in HOL, the rule of `R` and `a R b ≡ True`, a pattern selects:
+
+| pattern | selects |
+|---|---|
+| `a` | every rule that rewrites `a`, those of relations among them |
+| `a R b`, `A ⟹ a R b` | both |
+| `(a R b) = True` | `a R b ≡ True` only |
+| `a = b`, `a = _` | rules of `≡` only |
+
+So `declare [[simp del: "a R b"]]` does what `declare th [simp del]` does for the theorem `th` of `a R b`.
+With `[[simp del: "a"]]` the rule `a R b ≡ True` stays, and a later registration of `R` makes the
+deleted rule from it again. After conditions, `(a R b) = _` is read as `a R b`.
+
 `simp flip: th` turns the rules of `th` round. For each statement `l R r` in `th`, it removes the
 rules of that statement and adds those of `r R l`, made with the symmetry rule of `R`; the
 conditions of the symmetry rule become conditions of the new rule.
